@@ -3,12 +3,20 @@
   "version": "1.0.0",
   "description": "Turn off Discord's \"Use External Apps\" permission for everyone except the owner and moderators, then remove the bot.",
   "type": "module",
-  "bin": { "external-apps-lockdown": "src/index.js" },
+  "bin": {
+    "external-apps-lockdown": "src/index.js"
+  },
   "scripts": {
     "start": "node src/index.js",
     "test": "node --test \"test/*.test.js\"",
-    "build": "sh scripts/build.sh"
+    "build": "sh scripts/build.sh",
+    "site": "node scripts/build-site.mjs"
   },
-  "engines": { "node": ">=20" },
-  "license": "MIT"
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "marked": "^18.4.1"
+  }
 }

@@ -19,7 +19,7 @@ The file name includes your server's name and the date, for example
 ## How to undo
 
 1. If you reset or deleted your bot's token, get a new one
-   ([Part 1 of the guide](GUIDE.md#part-1-make-your-bot-about-3-minutes)).
+   ([Part 1 of the guide](GUIDE.md#part-1-make-your-bot-about-5-minutes)).
 2. Open the program and type **3** (Undo).
 3. **Drag the backup file into the program's window** and press **Enter**.
    (Or type the full path to the file.)
