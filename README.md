@@ -21,9 +21,10 @@ override. Then the bot removes itself from your server.
 doesn't)](docs/WHAT-IT-DOES.md)** first. It's written in plain language and lists every
 case, including booster roles, roles the bot can't reach, and Administrator roles.
 
-> **Never made a Discord bot before?** Follow the
-> **[step-by-step guide with pictures](docs/GUIDE.md)**. It shows every click, and takes
-> about 15 minutes.
+> **Never made a Discord bot before?** Go to the website:
+> **[https://techdaddykb.github.io/external-apps-lockdown/](https://techdaddykb.github.io/external-apps-lockdown/)**. It has the download buttons and a
+> step-by-step guide with a picture for every click. It takes about 15 minutes.
+> (The same guide is also [here on GitHub](docs/GUIDE.md).)
 
 ## Download
 

@@ -101,7 +101,7 @@ jobs:
             echo "| Mac with Intel chip | \`ExternalAppsLockdown-mac-intel.zip\` |"
             echo "| Linux | \`ExternalAppsLockdown-linux-x64\` / \`-arm64\` |"
             echo
-            echo "New here? Read the [step-by-step guide](https://github.com/${{ github.repository }}/blob/main/docs/GUIDE.md)."
+            echo "**New here?** Go to https://techdaddykb.github.io/external-apps-lockdown/ for the step-by-step guide with pictures."
             echo
             awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## "v" " {f=1; next} /^## / && f {exit} f' CHANGELOG.md
           } > notes.md
