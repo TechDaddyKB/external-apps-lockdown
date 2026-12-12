@@ -1,0 +1,120 @@
+# External Apps Lockdown
+
+**Protect your Discord server from image raids done through "external apps".**
+
+Discord has a permission called **Use External Apps**. When it is on, anyone can use
+apps they installed on *their own account* to post messages and images into your
+channels, even though those apps were never added to your server. Raiders have
+used this for years to flood servers with shocking or illegal images.
+
+This program turns that permission **off for everyone**, except:
+
+- the **server owner**, and
+- the **moderator role(s)** you choose.
+
+It fixes it everywhere: on every role **and** in every channel and category
+override. Then the bot removes itself from your server.
+
+> **Never used anything like this before?** Follow the
+> **[step-by-step guide](docs/GUIDE.md)**. It explains every click, and takes
+> about 10 minutes.
+
+## Download
+
+Go to the **[Releases page](https://github.com/TechDaddyKB/external-apps-lockdown/releases/latest)** and download the file for your computer:
+
+| Your computer | File to download |
+|---|---|
+| Windows | `ExternalAppsLockdown-windows.exe` |
+| Mac with Apple chip (M1, M2, M3, M4...) | `ExternalAppsLockdown-mac-apple-silicon.zip` |
+| Mac with Intel chip | `ExternalAppsLockdown-mac-intel.zip` |
+| Linux | `ExternalAppsLockdown-linux-x64` (or `-arm64`) |
+
+You don't need to install anything else.
+
+## The short version
+
+1. Make a bot in the [Discord Developer Portal](https://discord.com/developers/applications) and copy its token.
+2. Run the program and paste the token.
+3. Click the link it gives you to add the bot to your server.
+4. Pick your moderator role, check the list of changes, and type `YES`.
+5. The bot removes itself. Reset the token in the Developer Portal.
+
+## Is it safe?
+
+- **It shows you everything before changing anything** and waits for you to type `YES`.
+- **It saves a backup** before making changes, so you can [undo everything](docs/UNDO.md) later.
+- **It checks its own work** afterwards and tells you if anything didn't work.
+- **It only changes the "Use External Apps" permission.** Every other permission stays as it was.
+- **Your token stays on your computer.** It is only sent to Discord, it is never saved, and it's hidden while you paste it.
+- Every change shows up in your server's **Audit Log** with the reason "External Apps Lockdown".
+- The code is small and open for anyone to read in [`src/`](src/).
+
+## What turning it off actually does
+
+Members can still use their personal apps, but the replies are shown **only to them**
+(as an "only you can see this" message). Nobody else in the channel sees them, so
+the raids stop working.
+
+## Help
+
+- [Step-by-step guide](docs/GUIDE.md)
+- [Undoing a lockdown](docs/UNDO.md)
+- [Troubleshooting and FAQ](docs/TROUBLESHOOTING.md)
+
+---
+
+## Technical details
+
+<details>
+<summary>What exactly it changes</summary>
+
+- **Roles:** removes `USE_EXTERNAL_APPS` (`1 << 50`) from every role, including `@everyone`.
+  It adds the permission to the moderator roles you pick if they don't already have it.
+  Bot roles (made by Discord for other bots) are left alone.
+- **Channel and category overrides:** every role or member override that *allows* the
+  permission is set back to neutral ("/"). Overrides for moderator roles and the
+  server owner are left alone. Overrides that *deny* it are kept.
+- **Not changed:** roles above the bot's own role (Discord doesn't allow it). The program
+  tells you how to move the bot's role to the top. Roles with **Administrator** ignore
+  all permissions, so the program warns you about them.
+- The bot uses only Discord's REST API (no always-on connection, no privileged intents) and asks
+  for Administrator so it can see and edit every channel, including private ones.
+- It follows Discord's rate limits automatically.
+- Backups are saved as JSON in `ExternalAppsLockdown-Backups` in your home folder.
+
+</details>
+
+<details>
+<summary>Running from source or in scripts</summary>
+
+Needs Node.js 20 or newer. There are no dependencies.
+
+```bash
+git clone https://github.com/TechDaddyKB/external-apps-lockdown.git
+cd external-apps-lockdown
+node src/index.js
+```
+
+Non-interactive (the token is read from `DISCORD_TOKEN`):
+
+```bash
+DISCORD_TOKEN=... node src/index.js --guild <server id> --mod-roles <role id>,<role id> --dry-run
+DISCORD_TOKEN=... node src/index.js --guild <server id> --mod-roles <role id> --yes
+DISCORD_TOKEN=... node src/index.js --undo ~/ExternalAppsLockdown-Backups/backup-....json --yes
+```
+
+Run `node src/index.js --help` for all options.
+
+**Tests:** `npm test` (Node 22+). The tests run the whole program against a fake Discord
+that applies Discord's rules (bad tokens, role order, rate limits), including a
+full lockdown followed by an undo that must restore the server exactly.
+
+**Building the programs:** `sh scripts/build.sh` (needs [Bun](https://bun.sh)). Releases are built
+by GitHub Actions when a `v*` tag is pushed.
+
+</details>
+
+## License
+
+MIT. See [LICENSE](LICENSE).

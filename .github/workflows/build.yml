@@ -1,0 +1,111 @@
+name: Test, build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: windows-x64, os: windows-latest, file: ExternalAppsLockdown-windows.exe, smoke: true }
+          - { target: linux-x64, os: ubuntu-latest, file: ExternalAppsLockdown-linux-x64, smoke: true }
+          - { target: linux-arm64, os: ubuntu-24.04-arm, file: ExternalAppsLockdown-linux-arm64, smoke: true }
+          - { target: macos-arm64, os: macos-latest, file: ExternalAppsLockdown-mac-apple-silicon, smoke: true }
+          # Cross-built on an Apple Silicon runner; tested under Rosetta when available.
+          - { target: macos-x64, os: macos-latest, file: ExternalAppsLockdown-mac-intel, smoke: rosetta }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+      - name: Build
+        shell: bash
+        run: sh scripts/build.sh ${{ matrix.target }}
+      - name: Sign (ad-hoc) so macOS will run it
+        if: runner.os == 'macOS'
+        run: codesign --force --sign - "dist/${{ matrix.file }}"
+      - name: Test the built program end to end
+        if: matrix.smoke == true
+        run: node test/smoke-built.mjs "dist/${{ matrix.file }}"
+      - name: Test the built program end to end (Rosetta)
+        if: matrix.smoke == 'rosetta'
+        run: |
+          if /usr/bin/arch -x86_64 /usr/bin/true 2>/dev/null; then
+            node test/smoke-built.mjs "dist/${{ matrix.file }}"
+          else
+            echo "::warning::Rosetta not available, Intel Mac build not run"
+          fi
+      - name: Package for macOS (zip keeps it runnable)
+        if: runner.os == 'macOS'
+        run: |
+          cd dist
+          ditto -c -k --keepParent "${{ matrix.file }}" "${{ matrix.file }}.zip"
+          rm "${{ matrix.file }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Release notes
+        run: |
+          {
+            echo "## Download"
+            echo
+            echo "| Your computer | File |"
+            echo "|---|---|"
+            echo "| Windows | \`ExternalAppsLockdown-windows.exe\` |"
+            echo "| Mac with Apple chip (M1/M2/M3/M4...) | \`ExternalAppsLockdown-mac-apple-silicon.zip\` |"
+            echo "| Mac with Intel chip | \`ExternalAppsLockdown-mac-intel.zip\` |"
+            echo "| Linux | \`ExternalAppsLockdown-linux-x64\` / \`-arm64\` |"
+            echo
+            echo "New here? Read the [step-by-step guide](https://github.com/${{ github.repository }}/blob/main/docs/GUIDE.md)."
+            echo
+            awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## "v" " {f=1; next} /^## / && f {exit} f' CHANGELOG.md
+          } > notes.md
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "External Apps Lockdown $GITHUB_REF_NAME" --notes-file notes.md
