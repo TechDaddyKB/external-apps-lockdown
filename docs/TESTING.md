@@ -62,3 +62,10 @@ On a real test server (17 existing roles, 10 channels, bot role at the bottom):
   from that run, with IDs replaced, is [examples/example-report.txt](../examples/example-report.txt).
 - Also confirmed against real Discord: invalid tokens are rejected, edits above the bot's role
   are refused (403 / 50013), and on a position tie the older role counts as higher.
+
+## Guide pictures
+
+- `docs/images/program-*.png` are made by `node scripts/screenshots/program-shots.mjs` from a real run
+  of the program against an example server. Re-run it after changing what the program prints.
+- `docs/images/portal-*.png` and `docs/images/discord-*.png` are real screenshots of Discord's
+  website (December 2026), with account details blurred. Retake them if Discord changes its pages.

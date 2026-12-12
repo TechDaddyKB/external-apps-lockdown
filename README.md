@@ -21,9 +21,9 @@ override. Then the bot removes itself from your server.
 doesn't)](docs/WHAT-IT-DOES.md)** first. It's written in plain language and lists every
 case, including booster roles, roles the bot can't reach, and Administrator roles.
 
-> **Never used anything like this before?** Follow the
-> **[step-by-step guide](docs/GUIDE.md)**. It explains every click, and takes
-> about 10 minutes.
+> **Never made a Discord bot before?** Follow the
+> **[step-by-step guide with pictures](docs/GUIDE.md)**. It shows every click, and takes
+> about 15 minutes.
 
 ## Download
 
