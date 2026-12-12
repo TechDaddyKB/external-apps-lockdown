@@ -1,5 +1,7 @@
 # External Apps Lockdown
 
+[![Tests and build](https://github.com/TechDaddyKB/external-apps-lockdown/actions/workflows/build.yml/badge.svg)](https://github.com/TechDaddyKB/external-apps-lockdown/actions/workflows/build.yml)
+
 **Protect your Discord server from image raids done through "external apps".**
 
 Discord has a permission called **Use External Apps**. When it is on, anyone can use
