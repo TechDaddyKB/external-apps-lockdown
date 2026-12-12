@@ -1,0 +1,18 @@
+# Dependabot keeps dependencies up to date and opens pull requests for security fixes.
+# The program itself has no dependencies; npm here covers the website build (marked).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ['*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
