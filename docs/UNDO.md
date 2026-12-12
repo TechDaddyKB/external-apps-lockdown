@@ -6,12 +6,12 @@ to put every role and channel back **exactly** how it was before.
 ## Where's my backup file?
 
 The program showed its location after you typed YES. It's in a folder called
-**`ExternalAppsLockdown-Backups`** in your home folder:
+**`ExternalAppsLockdown`** in your home folder, next to the reports:
 
-- **Windows:** `C:\Users\YourName\ExternalAppsLockdown-Backups`
-- **Mac:** `/Users/YourName/ExternalAppsLockdown-Backups`. In Finder, press
+- **Windows:** `C:\Users\YourName\ExternalAppsLockdown`
+- **Mac:** `/Users/YourName/ExternalAppsLockdown`. In Finder, press
   **Cmd+Shift+H** to open your home folder.
-- **Linux:** `~/ExternalAppsLockdown-Backups`
+- **Linux:** `~/ExternalAppsLockdown`
 
 The file name includes your server's name and the date, for example
 `backup-My-Server-2026-12-12T19-25-28-665Z.json`.
@@ -20,7 +20,7 @@ The file name includes your server's name and the date, for example
 
 1. If you reset or deleted your bot's token, get a new one
    ([Part 1 of the guide](GUIDE.md#part-1-make-your-bot-about-3-minutes)).
-2. Open the program and type **2** (Undo).
+2. Open the program and type **3** (Undo).
 3. **Drag the backup file into the program's window** and press **Enter**.
    (Or type the full path to the file.)
 4. Paste your bot token and press **Enter**.
@@ -28,6 +28,7 @@ The file name includes your server's name and the date, for example
    back. Add it the same way as before, then press **Enter**.
 6. Type **YES** to put everything back.
 7. Press **Enter** to remove the bot again.
+8. An **undo report** is saved in the same folder, listing everything that was put back.
 
 ## Things to know
 

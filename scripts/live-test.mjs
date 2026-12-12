@@ -113,8 +113,17 @@ try {
 
   console.log('Dry run...');
   const dry = await run([...base, '--dry-run']);
-  check(dry.code === 0 && /Dry run: nothing was changed/.test(dry.out), 'dry run exits cleanly');
+  check(dry.code === 0 && /Check only: nothing was changed/.test(dry.out), 'dry run exits cleanly');
   check(normalize(await snapshot()) === normalize(before), 'dry run changed nothing');
+  const reportOf = (kind) => {
+    const f = fs.readdirSync(backupDir).filter((x) => x.startsWith(`report-${kind}-`)).sort().at(-1);
+    return f ? fs.readFileSync(path.join(backupDir, f), 'utf8') : '';
+  };
+  const preview = reportOf('preview');
+  check(/PREVIEW ONLY - nothing was changed/.test(preview), 'preview report saved');
+  check(/#eal-bulk-25   \(in category "EAL-TEST Bulk"\)\n(  .*\n)*?  @everyone +Will be turned OFF/.test(preview), 'preview report lists channels with their category');
+  check(/EAL-TEST Mod +Will be turned ON/.test(preview) && /EAL-TEST Helper +Kept ON \(moderator role\)/.test(preview), 'preview report shows moderator roles');
+  check(/\(server owner\)\s+Kept \(server owner\)/.test(preview), 'preview report shows the owner override kept');
 
   console.log('Lockdown...');
   const lock = await run([...base, '--yes']);
@@ -123,15 +132,23 @@ try {
   const blocked = new Set((lock.out.match(/Not changed \(above the bot's role\): (.*)/)?.[1] ?? '').split(', ').filter(Boolean)
     .map((n) => before.roles.find((r) => r.name === n)?.id));
   check(verifyLocked(before, locked, mods, guild.owner_id, blocked) === 0, 'every role and override is correct, nothing else changed');
+  const lockReport = reportOf('lockdown');
+  const planned = Number(lock.out.match(/DONE! (\d+) change/)?.[1]);
+  const listed = (lockReport.match(/Turned (OFF|ON)( \(|$)/gm) ?? []).length;
+  check(/Result: +\d+ change\(s\) made, 0 failed/.test(lockReport) && listed === planned, `lockdown report lists all ${planned} changes (found ${listed})`);
+  check(/EAL-TEST Admin/.test(lockReport.split('ROLES WITH ADMINISTRATOR')[1] ?? ''), 'lockdown report warns about Administrator roles');
+  if (process.env.KEEP_REPORTS) fs.writeFileSync(path.join(process.env.KEEP_REPORTS, 'live-lockdown-report.txt'), lockReport);
 
   console.log('Second run...');
   const again = await run([...base, '--yes']);
   check(/already locked down/.test(again.out), 'second run finds nothing to do');
+  check(/CHECK - nothing needed changing/.test(reportOf('nothing-to-do')), 'second run saves a "nothing needed" report');
 
   console.log('Undo...');
-  const file = path.join(backupDir, fs.readdirSync(backupDir)[0]);
-  const undo = await run(['--undo', file, '--yes', '--stay']);
+  const file = path.join(backupDir, fs.readdirSync(backupDir).find((f) => f.startsWith('backup-')));
+  const undo = await run(['--undo', file, '--yes', '--stay', '--output-dir', backupDir]);
   check(undo.code === 0 && /DONE! All/.test(undo.out), 'undo reported success');
+  check(/UNDO - settings were put back[^]*Result: +\d+ item\(s\) put back, 0 failed/.test(reportOf('undo')), 'undo report saved');
   check(normalize(await snapshot()) === normalize(before), 'undo restored the server exactly');
 } catch (err) {
   failures++;

@@ -42,12 +42,16 @@ You don't need to install anything else.
 2. Run the program and paste the token.
 3. Click the link it gives you to add the bot to your server.
 4. Pick your moderator role, check the list of changes, and type `YES`.
+   (Or choose **Check only** first, to get a report without changing anything.)
 5. The bot removes itself. Reset the token in the Developer Portal.
 
 ## Is it safe?
 
 - **It shows you everything before changing anything** and waits for you to type `YES`.
 - **It saves a backup** before making changes, so you can [undo everything](docs/UNDO.md) later.
+- **It saves a plain-English report** every time it runs, including **Check only** runs that change
+  nothing. The report lists every role, category and channel where the permission was on, and what
+  happened to each one. [See an example](examples/example-report.txt).
 - **It checks its own work** afterwards and tells you if anything didn't work.
 - **It only changes the "Use External Apps" permission.** Every other permission stays as it was.
   [Exactly what it changes](docs/WHAT-IT-DOES.md).
@@ -90,7 +94,8 @@ the raids stop working.
 - The bot uses only Discord's REST API (no always-on connection, no privileged intents) and asks
   for Administrator so it can see and edit every channel, including private ones.
 - It follows Discord's rate limits automatically.
-- Backups are saved as JSON in `ExternalAppsLockdown-Backups` in your home folder.
+- Reports (`report-<kind>-<server>-<time>.txt`) and backups (`backup-<server>-<time>.json`) are
+  saved in `~/ExternalAppsLockdown` (change with `--output-dir`).
 
 </details>
 
@@ -110,7 +115,7 @@ Non-interactive (the token is read from `DISCORD_TOKEN`):
 ```bash
 DISCORD_TOKEN=... node src/index.js --guild <server id> --mod-roles <role id>,<role id> --dry-run
 DISCORD_TOKEN=... node src/index.js --guild <server id> --mod-roles <role id> --yes
-DISCORD_TOKEN=... node src/index.js --undo ~/ExternalAppsLockdown-Backups/backup-....json --yes
+DISCORD_TOKEN=... node src/index.js --undo ~/ExternalAppsLockdown/backup-....json --yes
 ```
 
 Run `node src/index.js --help` for all options.

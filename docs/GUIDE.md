@@ -97,11 +97,17 @@ The program asks you a few questions. Type your answer and press **Enter**.
 ```
 What do you want to do?
   1) Lock down my server (turn the permission off)
-  2) Undo a previous lockdown using a backup file
-Type 1 or 2 and press Enter [1]:
+  2) Check only: show what would change, and save a report (changes nothing)
+  3) Undo a previous lockdown using a backup file
+Type 1, 2 or 3 and press Enter [1]:
 ```
 
 Type **1** and press **Enter**.
+
+> **Nervous? Type 2 first.** "Check only" goes through all the same steps, but
+> changes nothing. At the end it saves a **report** listing every role, category and
+> channel where the permission is turned on, and what *would* happen to each. Read it,
+> then run the program again and choose **1**.
 
 ### Question 2: Paste your bot token
 
@@ -188,7 +194,7 @@ Type YES to make these changes (anything else cancels):
 ```
 
 Read the list. If it looks right, type **YES** and press **Enter**.
-Anything else cancels without changing anything.
+Anything else cancels without changing anything (you still get a preview report).
 
 On a big server the list can be long. That's normal: older servers often have the
 permission switched on in many channels. Only the Use External Apps setting is changed
@@ -213,6 +219,26 @@ Remove the bot from "My Server" now? (Y/n):
 ```
 
 Press **Enter** (that means yes). The bot leaves your server.
+
+### Your report
+
+```
+A report of everything was saved here:
+  C:\Users\You\ExternalAppsLockdown\report-lockdown-My-Server-2026-12-12T19-50-00-000Z.txt
+Open the report now? (Y/n):
+```
+
+Press **Enter** to open it. It's a normal text file listing:
+
+- every **role** that had the permission turned on, and what happened to it,
+- every **category and channel** where an override turned it on, for which role or
+  person, and what happened to it,
+- anything that was **kept** (your moderators, the server owner) or **couldn't be changed**, and why,
+- roles with **Administrator**.
+
+[See an example report](../examples/example-report.txt). Keep it so you know what was
+changed. You could also post it in your staff channel.
+
 Press **Enter** once more to close the window.
 
 ---
@@ -234,6 +260,7 @@ Go back to the Developer Portal tab from Part 1 and do **one** of these:
 - **New roles:** when you make a new role later, Discord may turn "Use External Apps"
   on for it by default. Untick it in the role's settings, or just run this program again.
   It only changes what needs changing, and tells you when nothing does.
-- **Keep the backup file.** It's in a folder called `ExternalAppsLockdown-Backups` in your
-  home folder (the program shows exactly where). You need it to [undo the lockdown](UNDO.md).
+- **Keep the report and backup files.** They're in a folder called `ExternalAppsLockdown` in your
+  home folder (the program shows exactly where). The report tells you what changed. The
+  backup is what lets you [undo the lockdown](UNDO.md).
 - **Something went wrong?** See [Troubleshooting](TROUBLESHOOTING.md).

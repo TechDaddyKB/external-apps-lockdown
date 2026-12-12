@@ -66,6 +66,15 @@ Check your internet connection. Some work or school networks block Discord.
 
 ## Questions
 
+**Where's my report? Where's my backup?**
+Both are in a folder called **`ExternalAppsLockdown`** in your home folder (Windows:
+`C:\Users\YourName\ExternalAppsLockdown`, Mac: press **Cmd+Shift+H** in Finder). The
+program also shows the exact path. Reports end in `.txt`, backups in `.json`.
+
+**Can I see what it would change without changing anything?**
+Yes. Choose **2) Check only** in the menu. You'll get the same list and a saved report, and
+nothing on your server changes.
+
 **Does it change anything else?**
 No. It only touches the "Use External Apps" permission. Every other permission stays exactly as it was.
 The full list of what it changes is in [What it changes](WHAT-IT-DOES.md).

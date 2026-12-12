@@ -1,0 +1,174 @@
+EXTERNAL APPS LOCKDOWN REPORT
+=============================
+
+Server:      TDD Bot Test  (ID <server id>)
+Date:        2026-12-12 19:48:56 UTC
+Run type:    LOCKDOWN - changes were made
+Program:     External Apps Lockdown 1.0.0
+Moderators:  EAL-TEST Mod, EAL-TEST Helper
+
+Result:      67 change(s) made, 0 failed.
+Backup:      C:\Users\You\ExternalAppsLockdown\backup-TDD-Bot-Test-2026-12-12T19-50-00-000Z.json
+             (keep this file: it lets you undo everything)
+
+Use External Apps lets members post replies from apps on their own account into
+your channels. With it off, those replies are only shown to the person who used the app.
+
+
+ROLES WHERE IT WAS TURNED ON BEFORE THIS RUN
+--------------------------------------------
+  EAL-TEST Member                   Turned OFF
+  EAL-TEST VIP                      Turned OFF
+  EAL-TEST Admin                    Turned OFF
+  @everyone                         Turned OFF
+  EAL-TEST Helper                   Kept ON (moderator role)
+
+MODERATOR ROLES THAT DID NOT HAVE IT
+------------------------------------
+  EAL-TEST Mod                      Turned ON
+
+
+CHANNELS AND CATEGORIES WHERE AN OVERRIDE TURNED IT ON
+------------------------------------------------------
+(An "override" is a channel's own permission setting for a role or person.)
+
+category "EAL-TEST Cat A"
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST Member                   Turned OFF (its other settings kept)
+  EAL-TEST Mod                      Kept (moderator role)
+
+forum "eal-forum"   (in category "EAL-TEST Cat A")
+  @everyone                         Turned OFF (its other settings kept)
+
+voice channel "EAL Voice"   (in category "EAL-TEST Cat A")
+  EAL-TEST Member                   Turned OFF (override removed: it had nothing else set)
+
+#eal-synced   (in category "EAL-TEST Cat A")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST Member                   Turned OFF (its other settings kept)
+  EAL-TEST Mod                      Kept (moderator role)
+
+#eal-private   (in category "EAL-TEST Cat A")
+  EAL-TEST VIP                      Turned OFF (its other settings kept)
+  EAL-TEST Clean                    Turned OFF (its other settings kept)
+  member <bot id>        Turned OFF (override removed: it had nothing else set)
+  member <owner id> (server owner)
+                                    Kept (server owner)
+
+#eal-deny-but-role-allows   (in category "EAL-TEST Cat B")
+  EAL-TEST Member                   Turned OFF (override removed: it had nothing else set)
+
+#eal-orphan
+  EAL-TEST VIP                      Turned OFF (its other settings kept)
+  EAL-TEST Admin                    Turned OFF (override removed: it had nothing else set)
+
+#eal-bulk-01   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST Member                   Turned OFF (its other settings kept)
+
+#eal-bulk-02   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST VIP                      Turned OFF (its other settings kept)
+
+#eal-bulk-03   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST Member                   Turned OFF (its other settings kept)
+
+#eal-bulk-04   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST VIP                      Turned OFF (its other settings kept)
+
+#eal-bulk-05   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST Member                   Turned OFF (its other settings kept)
+
+#eal-bulk-06   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST VIP                      Turned OFF (its other settings kept)
+
+#eal-bulk-07   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST Member                   Turned OFF (its other settings kept)
+
+#eal-bulk-08   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST VIP                      Turned OFF (its other settings kept)
+
+#eal-bulk-09   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST Member                   Turned OFF (its other settings kept)
+
+#eal-bulk-10   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST VIP                      Turned OFF (its other settings kept)
+
+#eal-bulk-11   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST Member                   Turned OFF (its other settings kept)
+
+#eal-bulk-12   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST VIP                      Turned OFF (its other settings kept)
+
+#eal-bulk-13   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST Member                   Turned OFF (its other settings kept)
+
+#eal-bulk-14   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST VIP                      Turned OFF (its other settings kept)
+
+#eal-bulk-15   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST Member                   Turned OFF (its other settings kept)
+
+#eal-bulk-16   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST VIP                      Turned OFF (its other settings kept)
+
+#eal-bulk-17   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST Member                   Turned OFF (its other settings kept)
+
+#eal-bulk-18   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST VIP                      Turned OFF (its other settings kept)
+
+#eal-bulk-19   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST Member                   Turned OFF (its other settings kept)
+
+#eal-bulk-20   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST VIP                      Turned OFF (its other settings kept)
+
+#eal-bulk-21   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST Member                   Turned OFF (its other settings kept)
+
+#eal-bulk-22   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST VIP                      Turned OFF (its other settings kept)
+
+#eal-bulk-23   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST Member                   Turned OFF (its other settings kept)
+
+#eal-bulk-24   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST VIP                      Turned OFF (its other settings kept)
+
+#eal-bulk-25   (in category "EAL-TEST Bulk")
+  @everyone                         Turned OFF (override removed: it had nothing else set)
+  EAL-TEST Member                   Turned OFF (its other settings kept)
+
+
+ROLES WITH ADMINISTRATOR
+------------------------
+Administrator overrides every permission, so people with these roles can
+ALWAYS use external apps. Only give it to people you completely trust.
+  EAL-TEST Admin
+
+
+NOT TOUCHED: every other permission, role order, names, members, and channels
+themselves. Only the "Use External Apps" setting was looked at.

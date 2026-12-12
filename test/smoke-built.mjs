@@ -52,15 +52,15 @@ try {
   for (const r of s.roles.filter((x) => !(x.tags && 'bot_id' in x.tags))) assert.equal(has(r.permissions, USE_EXTERNAL_APPS), r.id === 'rMod', r.name);
   assert.equal(fake.joined.has('g1'), false, 'bot should have left');
 
-  const [file] = fs.readdirSync(backupDir);
+  const file = fs.readdirSync(backupDir).find((f) => f.startsWith('backup-'));
   fake.joined.add('g1'); // owner re-adds the bot
-  const undo = await run(['--yes', '--undo', path.join(backupDir, file)]);
+  const undo = await run(['--yes', '--undo', path.join(backupDir, file), '--output-dir', backupDir]);
   assert.equal(undo.code, 0, undo.out);
   assert.match(undo.out, /DONE! All 10 item\(s\) restored/);
   assert.equal(norm(), before, 'undo restores exactly');
 
   env.DISCORD_TOKEN = 'nope';
-  const bad = await run(['--dry-run', '--guild', 'g1', '--mod-roles', 'none']);
+  const bad = await run(['--dry-run', '--guild', 'g1', '--mod-roles', 'none', '--output-dir', backupDir]);
   assert.equal(bad.code, 1, bad.out);
   assert.match(bad.out, /did not accept that token/);
 

@@ -11,7 +11,7 @@ import { FakeDiscord, scriptedIO } from './fake-discord.js';
 const tmp = () => fs.mkdtemp(path.join(os.tmpdir(), 'eal-test-'));
 const depsFor = (fake, backupDir, env = {}) => ({
   env,
-  backupDir,
+  outputDir: backupDir,
   createClient: (token) => createClient({ token, fetch: fake.fetch, sleep: async () => {} }),
   openUrl: (url) => { fake.opened = url; },
   now: () => new Date('2026-12-12T10:00:00Z'),
@@ -54,6 +54,7 @@ test('full beginner flow: bad token, role order fix, lockdown, leave, then undo 
     () => { s.roles.find((r) => r.id === 'rBot').position = 7; return ''; }, // owner drags bot role to top
     'yes',                   // confirm
     '',                      // remove bot: default yes
+    'n',                     // don't open the report
     '',                      // press Enter to close
   ]);
   const code = await main([], io, depsFor(fake, dir));
@@ -67,36 +68,67 @@ test('full beginner flow: bad token, role order fix, lockdown, leave, then undo 
   assert.equal(fake.joined.has('g1'), false, 'bot left the server');
   assert.ok(writes(fake).every((c) => c.headers['X-Audit-Log-Reason']), 'audit reasons set');
 
-  const [backupName] = await fs.readdir(dir);
+  const files = await fs.readdir(dir);
+  const backupName = files.find((f) => f.startsWith('backup-'));
+  const reportName = files.find((f) => f.startsWith('report-lockdown-'));
+  assert.ok(reportName, 'lockdown report saved');
+  const report = await fs.readFile(path.join(dir, reportName), 'utf8');
+  assert.match(report, /Run type: +LOCKDOWN - changes were made/);
+  assert.match(report, /Result: +10 change\(s\) made, 0 failed/);
+  assert.match(report, /@everyone +Turned OFF/);
+  assert.match(report, /Server Booster +Turned OFF/);
+  assert.match(report, /MusicBot +Left alone \(belongs to a bot\)/);
+  assert.match(report, /Moderator +Turned ON/);
+  assert.match(report, /#general   \(in category "Chat"\)\n  @everyone +Turned OFF \(override removed/);
+  assert.match(report, /Moderator +Kept \(moderator role\)/);
+  assert.match(report, /member owner1 \(server owner\) +Kept \(server owner\)/);
+  assert.match(report, /#memes\n  Member +Turned OFF \(its other settings kept\)/);
+  assert.match(report, /ROLES WITH ADMINISTRATOR\n[^]*Head Admin/);
+  assert.match(report, new RegExp(`Backup: +.*${backupName}`));
+  assert.match(io.output, /A report of everything was saved here/);
   const backupPath = path.join(dir, backupName);
   assert.match(backupName, /^backup-Cool-Server-2026-12-12T10-00-00-000Z\.json$/);
 
   // Undo: the bot has left, so the tool asks to add it back.
   const undoIO = scriptedIO([
-    '2',
+    '3',
     `"${backupPath}"`,       // dragged-in path with quotes
     'good-token',
     () => { fake.joined.add('g1'); return ''; },
     'YES',
     'n',                     // keep the bot
+    '',                      // open the report: yes (default)
     '',
   ]);
   const undoCode = await main([], undoIO, depsFor(fake, dir));
   assert.equal(undoCode, 0, undoIO.output);
   assert.match(undoIO.output, /DONE! All 10 item\(s\) restored/);
-  assert.equal(fake.opened, 'https://discord.com/oauth2/authorize?client_id=app1&scope=bot&permissions=8');
+  const undoReport = (await fs.readdir(dir)).find((f) => f.startsWith('report-undo-'));
+  assert.equal(fake.opened, path.join(dir, undoReport), 'report opened');
+  const ur = await fs.readFile(path.join(dir, undoReport), 'utf8');
+  assert.match(ur, /Result: +10 item\(s\) put back, 0 failed/);
+  assert.match(ur, /Restored to how it was before/);
   const restored = snapshot(fake);
   assert.deepEqual(restored.channels, original.channels);
   assert.deepEqual(restored.roles, original.roles);
   assert.equal(fake.joined.has('g1'), true, 'bot stayed when told to');
 });
 
-test('dry run changes nothing', async () => {
+test('dry run changes nothing but saves a preview report', async () => {
   const fake = new FakeDiscord();
   const io = scriptedIO([], { interactive: false });
-  const code = await main(['--dry-run', '--guild', 'g1', '--mod-roles', 'rMod'], io, depsFor(fake, await tmp(), { DISCORD_TOKEN: 'good-token' }));
+  const dir = await tmp();
+  const code = await main(['--dry-run', '--guild', 'g1', '--mod-roles', 'rMod'], io, depsFor(fake, dir, { DISCORD_TOKEN: 'good-token' }));
+  const files = await fs.readdir(dir);
+  assert.deepEqual(files.map((f) => f.split('-').slice(0, 2).join('-')), ['report-preview']);
+  const report = await fs.readFile(path.join(dir, files[0]), 'utf8');
+  assert.match(report, /PREVIEW ONLY - nothing was changed/);
+  assert.match(report, /9 change\(s\) WOULD be made/);
+  assert.match(report, /@everyone +Will be turned OFF/);
+  assert.match(report, /Moderator +Will be turned ON/);
+  assert.match(report, /Head Admin +NOT changed: above the bot's role/);
   assert.equal(code, 0, io.output);
-  assert.match(io.output, /Dry run: nothing was changed/);
+  assert.match(io.output, /Check only: nothing was changed/);
   assert.equal(writes(fake).length, 0);
   assert.equal(fake.joined.has('g1'), true);
 });
@@ -117,12 +149,29 @@ test('anything other than YES cancels with no changes', async () => {
   const fake = new FakeDiscord();
   fake.servers.get('g1').roles.find((r) => r.id === 'rBot').position = 7;
   const dir = await tmp();
-  const io = scriptedIO(['1', 'good-token', '1', '0', 'sure', '']);
+  const io = scriptedIO(['1', 'good-token', '1', '0', 'sure', 'n', '']);
   const code = await main([], io, depsFor(fake, dir));
   assert.equal(code, 0, io.output);
   assert.match(io.output, /Cancelled. Nothing was changed/);
   assert.equal(writes(fake).length, 0);
-  assert.deepEqual(await fs.readdir(dir), []);
+  const files = await fs.readdir(dir);
+  assert.equal(files.length, 1, 'only a preview report, no backup');
+  assert.match(files[0], /^report-preview-/);
+  assert.match(await fs.readFile(path.join(dir, files[0]), 'utf8'), /none picked - only the server owner keeps it/);
+});
+
+test('menu option 2 (check only) changes nothing and saves a preview report', async () => {
+  const fake = new FakeDiscord();
+  fake.servers.get('g1').roles.find((r) => r.id === 'rBot').position = 7;
+  const dir = await tmp();
+  const io = scriptedIO(['x', '2', 'good-token', '1', '4', 'n', '']);
+  const code = await main([], io, depsFor(fake, dir));
+  assert.equal(code, 0, io.output);
+  assert.match(io.output, /Please type 1, 2 or 3/);
+  assert.match(io.output, /Check only: nothing was changed/);
+  assert.equal(writes(fake).length, 0);
+  assert.equal(fake.joined.has('g1'), true);
+  assert.match((await fs.readdir(dir))[0], /^report-preview-/);
 });
 
 test('bot not in any server: shows invite link and waits', async () => {
@@ -131,7 +180,7 @@ test('bot not in any server: shows invite link and waits', async () => {
   const io = scriptedIO([
     '1', 'good-token',
     () => { fake.joined.add('g1'); return ''; },
-    '1', '4', 'YES', '', '',
+    '1', '4', 'YES', '', 'n', '',
   ]);
   const code = await main([], io, depsFor(fake, await tmp()));
   assert.equal(code, 0, io.output);
@@ -146,15 +195,17 @@ test('running again on a locked-down server says nothing to do', async () => {
   const env = { DISCORD_TOKEN: 'good-token' };
   await main(['--yes', '--stay', '--guild', 'g1', '--mod-roles', 'rMod'], scriptedIO([]), depsFor(fake, await tmp(), env));
   const io = scriptedIO([], { interactive: false });
-  const code = await main(['--yes', '--guild', 'g1', '--mod-roles', 'rMod'], io, depsFor(fake, await tmp(), env));
+  const dir2 = await tmp();
+  const code = await main(['--yes', '--guild', 'g1', '--mod-roles', 'rMod'], io, depsFor(fake, dir2, env));
   assert.equal(code, 0, io.output);
   assert.match(io.output, /already locked down/);
+  assert.ok((await fs.readdir(dir2)).some((f) => f.startsWith('report-nothing-to-do-')));
 });
 
 test('bad input is rejected politely', async () => {
   const fake = new FakeDiscord();
   fake.servers.get('g1').roles.find((r) => r.id === 'rBot').position = 7;
-  const io = scriptedIO(['1', '', 'good-token', 'abc', '1', '99', '4', 'YES', '', '']);
+  const io = scriptedIO(['1', '', 'good-token', 'abc', '1', '99', '4', 'YES', '', 'n', '']);
   const code = await main([], io, depsFor(fake, await tmp()));
   assert.equal(code, 0, io.output);
   assert.match(io.output, /Nothing was pasted/);

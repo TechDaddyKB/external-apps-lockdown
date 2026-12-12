@@ -16,7 +16,9 @@ edited, ties are broken by role age, and some requests are rate-limited at rando
   channels with random overrides. After every lockdown the test checks that **no other permission
   bit changed anywhere**, that a second run finds nothing to do, and that undo is exact.
 - **A big server:** 250 roles and 500 channels with heavy rate limiting.
-- Cancelling, dry run, bad input, non-interactive mode, and bad backup files.
+- **Reports:** the content of the preview, lockdown, "nothing to do" and undo reports is checked
+  line by line (changed, kept, skipped and blocked items, categories, owner, Administrator).
+- Cancelling, check only, bad input, non-interactive mode, and bad backup files.
 
 ## Testing the built programs
 
@@ -36,8 +38,9 @@ It creates `EAL-TEST` roles and 34 channels (categories, synced channels, a priv
 voice, a forum, deny-only overrides, a member override for the bot, the owner's override, and
 25 bulk channels), then:
 
-1. runs a dry run and confirms nothing changed,
-2. locks down the server and checks every role and override independently,
+1. runs a dry run, confirms nothing changed, and checks the preview report,
+2. locks down the server, checks every role and override independently, and checks that the
+   report lists every change,
 3. runs again and expects "nothing needs changing",
 4. undoes from the backup and confirms the server is exactly as it was,
 5. deletes everything it created.
@@ -55,5 +58,7 @@ On a real test server (17 existing roles, 10 channels, bot role at the bottom):
 - Undo from the backup: **all 67 restored, identical** to before.
 - Cleanup: the server **matched its original snapshot** exactly (roles, positions, overrides).
 - `scripts/live-test.mjs` then ran the same cycle unattended: **passed**.
+- With reports added, `scripts/live-test.mjs` passed again, including all report checks. The report
+  from that run, with IDs replaced, is [examples/example-report.txt](../examples/example-report.txt).
 - Also confirmed against real Discord: invalid tokens are rejected, edits above the bot's role
   are refused (403 / 50013), and on a position tie the older role counts as higher.

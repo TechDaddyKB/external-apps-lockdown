@@ -68,7 +68,7 @@ test('stale overrides (deleted role, member who left) are cleaned; moderator den
   const plan = buildPlan({ ...s, botMember: s.members.bot1, modRoleIds: ['mod1'] });
   const stale = plan.overwriteChanges.filter((c) => c.channelId === 'stale');
   assert.deepEqual(stale.map((c) => [c.targetId, c.action]), [['deletedRole', 'delete'], ['leftUser', 'edit']]);
-  assert.equal(stale[0].targetName, 'role deletedRole');
+  assert.equal(stale[0].targetName, 'role deletedRole (deleted role)');
   assert.equal(plan.overwriteChanges.find((c) => c.channelId === 'forum').action, 'edit', 'deny kept so not deleted');
 });
 

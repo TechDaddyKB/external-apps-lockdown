@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import { createClient, inviteUrl, VERSION, DiscordError } from './discord.js';
 import { buildPlan, totalChanges, botTopRole, isBotRole, compareRoles } from './plan.js';
 import { applyPlan, undoBackup, makeBackup, validateBackup, describeError } from './apply.js';
+import { buildReport, buildUndoReport, reportFileName } from './report.js';
 
 const LINE = '-'.repeat(64);
 
@@ -17,11 +18,12 @@ Just run the program with no options and follow the questions.
 Options (for advanced users):
   --guild <id>         Server ID to work on
   --mod-roles <ids>    Moderator role ID(s), comma separated ("none" for none)
-  --dry-run            Only show what would change
+  --dry-run            Only show what would change (a report is still saved)
   --yes                Do not ask for confirmation (needs --guild and --mod-roles)
   --stay               Do not remove the bot from the server afterwards
   --undo <file>        Put everything back using a backup file
-  --backup-dir <dir>   Where backup files are saved
+  --output-dir <dir>   Where reports and backups are saved
+                       (default: a folder called ExternalAppsLockdown in your home folder)
   --help               Show this help
 
 The bot token is read from the DISCORD_TOKEN environment variable, or asked for.`;
@@ -42,7 +44,7 @@ export function parseArgs(argv) {
     else if (a === '--guild') args.guild = next();
     else if (a === '--mod-roles') args.modRoles = next();
     else if (a === '--undo') args.undo = next();
-    else if (a === '--backup-dir') args.backupDir = next();
+    else if (a === '--output-dir' || a === '--backup-dir') args.outputDir = next();
     else throw new UsageError(`Unknown option: ${a}`);
   }
   if (args.yes && !args.undo && (!args.guild || args.modRoles === undefined)) {
@@ -89,7 +91,13 @@ export async function main(argv, io, deps = {}) {
   if (args.help) { print(HELP); return 0; }
 
   const interactive = io.interactive && !args.yes;
-  const backupDir = args.backupDir ?? deps.backupDir ?? path.join(os.homedir(), 'ExternalAppsLockdown-Backups');
+  const outputDir = args.outputDir ?? deps.outputDir ?? path.join(os.homedir(), 'ExternalAppsLockdown');
+  const saveFile = async (name, text) => {
+    await fs.mkdir(outputDir, { recursive: true });
+    const file = path.join(outputDir, name);
+    await fs.writeFile(file, text);
+    return file;
+  };
 
   const pressEnter = async (msg = 'Press Enter to continue...') => {
     if (interactive) await io.ask(msg);
@@ -107,9 +115,15 @@ export async function main(argv, io, deps = {}) {
       print('');
       print('What do you want to do?');
       print('  1) Lock down my server (turn the permission off)');
-      print('  2) Undo a previous lockdown using a backup file');
-      const choice = await io.ask('Type 1 or 2 and press Enter [1]: ');
-      if (choice.trim() === '2') mode = 'undo';
+      print('  2) Check only: show what would change, and save a report (changes nothing)');
+      print('  3) Undo a previous lockdown using a backup file');
+      for (;;) {
+        const choice = (await io.ask('Type 1, 2 or 3 and press Enter [1]: ')).trim();
+        if (choice === '' || choice === '1') break;
+        if (choice === '2') { args.dryRun = true; break; }
+        if (choice === '3') { mode = 'undo'; break; }
+        print('Please type 1, 2 or 3.');
+      }
     }
 
     let backup;
@@ -117,10 +131,20 @@ export async function main(argv, io, deps = {}) {
 
     const { client, me, app } = await connect(io, env, makeClient, interactive);
 
-    const code = mode === 'undo'
-      ? await runUndo({ io, args, client, me, app, backup, open, interactive })
-      : await runLockdown({ io, args, client, me, app, open, interactive, backupDir, now });
+    const ctx = { io, args, client, me, app, open, interactive, saveFile, now };
+    const { code, report } = mode === 'undo'
+      ? await runUndo({ ...ctx, backup })
+      : await runLockdown(ctx);
 
+    if (report) {
+      print('');
+      print('A report of everything was saved here:');
+      print(`  ${report}`);
+      if (interactive) {
+        const answer = await io.ask('Open the report now? (Y/n): ');
+        if (answer.trim() === '' || isYes(answer)) open(report);
+      }
+    }
     await pressEnter('\nPress Enter to close this window...');
     return code;
   } catch (err) {
@@ -150,6 +174,7 @@ async function loadBackupFile(given, io, interactive) {
     }
     try {
       const data = validateBackup(JSON.parse(await fs.readFile(cleanPath(file), 'utf8')));
+      data.sourceFile = path.resolve(cleanPath(file));
       io.print(`Loaded backup for server "${data.guild.name}" made ${data.createdAt}.`);
       return data;
     } catch (err) {
@@ -350,7 +375,7 @@ function printProgress(io) {
     io.print(`  [${index}/${total}] ${ok ? 'OK  ' : 'FAIL'} ${label}${ok ? '' : ` -> ${error}`}`);
 }
 
-async function runLockdown({ io, args, client, me, app, open, interactive, backupDir, now }) {
+async function runLockdown({ io, args, client, me, app, open, interactive, saveFile, now }) {
   const partial = await pickGuild({ io, args, client, app, open, interactive });
   let server = await loadServer(client, partial.id, me.id);
   io.print(`Working on server "${server.guild.name}".`);
@@ -359,30 +384,38 @@ async function runLockdown({ io, args, client, me, app, open, interactive, backu
   let plan;
   ({ server, plan } = await ensureHierarchy({ io, client, guildId: server.guild.id, botId: me.id, modRoleIds, interactive }));
   const { guild } = server;
+  const modRoleNames = modRoleIds.map((id) => server.roles.find((r) => r.id === id)?.name ?? id);
+  const base = { guild, modRoleNames, version: VERSION };
+  const saveReport = (kind, extra = {}) => {
+    const createdAt = now().toISOString();
+    return saveFile(reportFileName(kind, guild.name, createdAt), buildReport({ ...base, kind, plan, createdAt, ...extra }));
+  };
 
   printPlan(io, plan);
   if (totalChanges(plan) === 0) {
     io.print('');
     io.print('Nothing needs changing. Your server is already locked down.');
+    const report = await saveReport('nothing-to-do');
     if (!args.dryRun) await offerLeave({ io, args, client, guild, interactive });
-    return 0;
+    return { code: 0, report };
   }
   if (args.dryRun) {
     io.print('');
-    io.print('Dry run: nothing was changed.');
-    return 0;
+    io.print('Check only: nothing was changed.');
+    return { code: 0, report: await saveReport('preview') };
   }
   if (interactive) {
     const answer = await io.ask('\nType YES to make these changes (anything else cancels): ');
-    if (!/^yes$/i.test(answer.trim())) throw new StopError('Cancelled. Nothing was changed.');
+    if (!/^yes$/i.test(answer.trim())) {
+      io.print('Cancelled. Nothing was changed.');
+      return { code: 0, report: await saveReport('preview') };
+    }
   }
 
   const createdAt = now().toISOString();
   const backup = makeBackup({ guild, plan, modRoleIds, version: VERSION, createdAt });
-  await fs.mkdir(backupDir, { recursive: true });
   const safeName = guild.name.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40) || guild.id;
-  const backupFile = path.join(backupDir, `backup-${safeName}-${createdAt.replace(/[:.]/g, '-')}.json`);
-  await fs.writeFile(backupFile, JSON.stringify(backup, null, 2));
+  const backupFile = await saveFile(`backup-${safeName}-${createdAt.replace(/[:.]/g, '-')}.json`, JSON.stringify(backup, null, 2));
   io.print('');
   io.print(`Backup saved (keep it to undo later):`);
   io.print(`  ${backupFile}`);
@@ -394,6 +427,7 @@ async function runLockdown({ io, args, client, me, app, open, interactive, backu
   io.print('Checking the result...');
   const after = buildPlan({ ...(await loadServer(client, guild.id, me.id)), modRoleIds });
   const remaining = totalChanges(after);
+  const report = await saveReport('lockdown', { errors: result.errors, backupFile, stillAllowed: remaining });
 
   io.print('');
   io.print(LINE);
@@ -414,10 +448,10 @@ async function runLockdown({ io, args, client, me, app, open, interactive, backu
   io.print('');
   io.print('Last step: go to the Discord Developer Portal and click "Reset Token"');
   io.print('on the Bot page (or delete the application) so the old token is useless.');
-  return result.failed.length || remaining || after.blockedRoles.length ? 2 : 0;
+  return { code: result.failed.length || remaining || after.blockedRoles.length ? 2 : 0, report };
 }
 
-async function runUndo({ io, args, client, me, app, backup, open, interactive }) {
+async function runUndo({ io, args, client, me, app, backup, open, interactive, saveFile, now }) {
   const partial = await pickGuild({ io, args, client, app, open, interactive, wantedId: backup.guild.id });
   const count = backup.roleChanges.length + backup.overwriteChanges.length;
   io.print('');
@@ -429,10 +463,13 @@ async function runUndo({ io, args, client, me, app, backup, open, interactive })
   }
   io.print('Restoring...');
   const result = await undoBackup(client, backup, printProgress(io));
+  const createdAt = now().toISOString();
+  const report = await saveFile(reportFileName('undo', partial.name, createdAt),
+    buildUndoReport({ guild: { id: partial.id, name: partial.name }, backup, createdAt, version: VERSION, errors: result.errors, backupFile: backup.sourceFile }));
   io.print('');
   io.print(result.failed.length
     ? `Finished: ${result.done.length} restored, ${result.failed.length} failed.`
     : `DONE! All ${count} item(s) restored.`);
   await offerLeave({ io, args, client, guild: { id: partial.id, name: partial.name }, interactive });
-  return result.failed.length ? 2 : 0;
+  return { code: result.failed.length ? 2 : 0, report };
 }

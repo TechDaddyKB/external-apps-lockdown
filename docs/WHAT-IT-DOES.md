@@ -92,10 +92,15 @@ fixes what needs fixing, and says "Nothing needs changing" when everything is fi
 ## Your safety nets
 
 1. **Preview:** the full list of changes is shown first. Nothing happens until you type `YES`.
+   Choose **Check only** in the menu to get the full report without changing anything.
 2. **Backup:** before changing anything, it saves a backup file listing every change.
 3. **Check:** afterwards, it re-reads your whole server to confirm every change worked.
 4. **Undo:** the backup puts every role and override back exactly as it was. See [UNDO.md](UNDO.md).
-5. **Audit log:** each change appears in **Server Settings > Audit Log** with the reason
+5. **Report:** every run (check only, lockdown, undo, even "nothing to do") saves a plain-text report
+   in the `ExternalAppsLockdown` folder in your home folder. It lists every role, category and channel where the
+   permission was on **before the run**, and what happened to each one, with the reason if it was kept
+   or skipped. [Example report](../examples/example-report.txt).
+6. **Audit log:** each change appears in **Server Settings > Audit Log** with the reason
    "External Apps Lockdown". (Discord sometimes combines several near-identical entries
    made close together into one, so the count may be slightly lower than the number of changes.)
 
