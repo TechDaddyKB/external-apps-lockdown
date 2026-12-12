@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.2 - 2026-12-12
+
+- Fixed the Mac downloads: the zip now unpacks straight to the program, instead of to a
+  folder called "dist" with the program inside (affected 1.0.0 and 1.0.1).
+- The build now checks the Mac zips so this can't come back.
+
+No change in what the program does.
+
 ## 1.0.1 - 2026-12-12
 
 No change in what the program does: the same lockdown, undo, reports and checks as 1.0.0.
