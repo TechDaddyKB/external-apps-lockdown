@@ -21,14 +21,14 @@ const snapshot = (fake) => {
   const s = fake.servers.get('g1');
   return {
     roles: s.roles.map(({ id, permissions }) => ({ id, permissions })),
-    channels: structuredClone(s.channels),
+    channels: s.channels.map((c) => ({ ...c, permission_overwrites: [...c.permission_overwrites].sort((a, b) => a.id.localeCompare(b.id)) })),
   };
 };
 
 function assertLockedDown(fake, mods = ['rMod']) {
   const s = fake.servers.get('g1');
   for (const r of s.roles) {
-    if (r.managed) continue;
+    if (r.tags && 'bot_id' in r.tags) continue;
     assert.equal(has(r.permissions, USE_EXTERNAL_APPS), mods.includes(r.id), `role ${r.name}`);
   }
   for (const ch of s.channels) {
@@ -50,7 +50,7 @@ test('full beginner flow: bad token, role order fix, lockdown, leave, then undo 
     'wrong-token',           // rejected
     'Bot good-token',        // accepted, "Bot " prefix is cleaned off
     '1',                     // pick server
-    '3',                     // Moderator (list: Head Admin, VIP, Moderator, Member)
+    '4',                     // Moderator (list: Head Admin, Server Booster, VIP, Moderator, Member)
     () => { s.roles.find((r) => r.id === 'rBot').position = 7; return ''; }, // owner drags bot role to top
     'yes',                   // confirm
     '',                      // remove bot: default yes
@@ -61,7 +61,7 @@ test('full beginner flow: bad token, role order fix, lockdown, leave, then undo 
   assert.match(io.output, /did not accept that token/);
   assert.match(io.output, /Drag "Lockdown" to the very TOP/);
   assert.match(io.output, /WARNING: these roles have "Administrator"/);
-  assert.match(io.output, /DONE! 9 change\(s\) made and checked/);
+  assert.match(io.output, /DONE! 10 change\(s\) made and checked/);
   assert.equal(io.remaining.length, 0);
   assertLockedDown(fake);
   assert.equal(fake.joined.has('g1'), false, 'bot left the server');
@@ -83,7 +83,7 @@ test('full beginner flow: bad token, role order fix, lockdown, leave, then undo 
   ]);
   const undoCode = await main([], undoIO, depsFor(fake, dir));
   assert.equal(undoCode, 0, undoIO.output);
-  assert.match(undoIO.output, /DONE! All 9 item\(s\) restored/);
+  assert.match(undoIO.output, /DONE! All 10 item\(s\) restored/);
   assert.equal(fake.opened, 'https://discord.com/oauth2/authorize?client_id=app1&scope=bot&permissions=8');
   const restored = snapshot(fake);
   assert.deepEqual(restored.channels, original.channels);
@@ -131,7 +131,7 @@ test('bot not in any server: shows invite link and waits', async () => {
   const io = scriptedIO([
     '1', 'good-token',
     () => { fake.joined.add('g1'); return ''; },
-    '1', '3', 'YES', '', '',
+    '1', '4', 'YES', '', '',
   ]);
   const code = await main([], io, depsFor(fake, await tmp()));
   assert.equal(code, 0, io.output);
@@ -154,7 +154,7 @@ test('running again on a locked-down server says nothing to do', async () => {
 test('bad input is rejected politely', async () => {
   const fake = new FakeDiscord();
   fake.servers.get('g1').roles.find((r) => r.id === 'rBot').position = 7;
-  const io = scriptedIO(['1', '', 'good-token', 'abc', '1', '99', '3', 'YES', '', '']);
+  const io = scriptedIO(['1', '', 'good-token', 'abc', '1', '99', '4', 'YES', '', '']);
   const code = await main([], io, depsFor(fake, await tmp()));
   assert.equal(code, 0, io.output);
   assert.match(io.output, /Nothing was pasted/);

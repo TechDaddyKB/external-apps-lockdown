@@ -6,3 +6,7 @@
   override except the owner and chosen moderator roles, then removes the bot.
 - Interactive step-by-step mode, dry run, automatic backup, undo, and a check afterwards.
 - Single-file programs for Windows, macOS (Apple Silicon and Intel) and Linux.
+- Covers older, messy servers: Server Booster and integration roles are included (only bot roles
+  are skipped), role-position ties follow Discord's rule, overrides left empty are removed, and
+  roles the bot can't reach are listed clearly.
+- Tested against a real Discord server with a reusable live test (`scripts/live-test.mjs`).

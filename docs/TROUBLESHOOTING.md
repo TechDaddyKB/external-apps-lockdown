@@ -49,6 +49,14 @@ Administrator. Open **Server Settings > Roles**, drag the bot's role to the very
 click **Save Changes** if asked, and press Enter. Only someone above those roles,
 usually the owner, can move it that high. You can also type `SKIP` to leave those roles alone.
 
+**The summary says some roles "will NOT be changed".**
+They sit above the bot's role in **Server Settings > Roles**. Drag the bot's role to the top
+and run the program again, or switch **Use External Apps** off on those roles by hand.
+
+**I see `member 123456789` in the list.**
+That's a channel override for one person, shown by their user ID. It may be someone who has
+left the server. Their override is turned off like any other (unless they're the owner).
+
 **Some changes say "FAIL".**
 Read the reason next to each one. Usually the bot's role isn't at the top. Fix that and
 run the program again. It only redoes what still needs doing.
@@ -60,6 +68,11 @@ Check your internet connection. Some work or school networks block Discord.
 
 **Does it change anything else?**
 No. It only touches the "Use External Apps" permission. Every other permission stays exactly as it was.
+The full list of what it changes is in [What it changes](WHAT-IT-DOES.md).
+
+**Does it change the Server Booster role?**
+Yes, if that role had the permission switched on. Boosters are real members, so they're
+treated like everyone else. Only roles that belong to other bots are skipped.
 
 **Why does the bot need Administrator?**
 So it can see and edit every channel, including private ones that normal permissions would hide

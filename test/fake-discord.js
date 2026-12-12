@@ -14,8 +14,9 @@ export function sampleServer() {
       { id: 'rMember', name: 'Member', position: 1, permissions: UEA, managed: false },
       { id: 'rMod', name: 'Moderator', position: 2, permissions: '0', managed: false },
       { id: 'rVip', name: 'VIP', position: 3, permissions: UEA, managed: false },
-      { id: 'rOtherBot', name: 'MusicBot', position: 4, permissions: UEA, managed: true },
-      { id: 'rBot', name: 'Lockdown', position: 5, permissions: ADMINISTRATOR.toString(), managed: true },
+      { id: 'rOtherBot', name: 'MusicBot', position: 4, permissions: UEA, managed: true, tags: { bot_id: 'music' } },
+      { id: 'rBooster', name: 'Server Booster', position: 4, permissions: UEA, managed: true, tags: { premium_subscriber: null } },
+      { id: 'rBot', name: 'Lockdown', position: 5, permissions: ADMINISTRATOR.toString(), managed: true, tags: { bot_id: 'bot1' } },
       { id: 'rAdmin', name: 'Head Admin', position: 6, permissions: (ADMINISTRATOR | USE_EXTERNAL_APPS).toString(), managed: false },
     ],
     channels: [
@@ -102,11 +103,22 @@ export class FakeDiscord {
       if (method === 'PATCH' && (r = rest.match(/^\/roles\/(\w+)$/))) {
         const role = s.roles.find((x) => x.id === r[1]);
         if (!role) return this.reply(404, { code: 10011, message: 'Unknown Role' });
-        const botTop = Math.max(...s.members.bot1.roles.map((id) => s.roles.find((x) => x.id === id).position));
-        if (role.id !== s.guild.id && role.position >= botTop) return this.reply(403, { code: 50013, message: 'Missing Permissions' });
+        const idx = (r) => s.roles.indexOf(r); // array order stands in for creation order
+        const above = (a, b) => a.position > b.position || (a.position === b.position && idx(a) < idx(b));
+        const botTop = s.members.bot1.roles.map((id) => s.roles.find((x) => x.id === id)).reduce((t, r) => (above(r, t) ? r : t));
+        if (role.id !== s.guild.id && !above(botTop, role)) return this.reply(403, { code: 50013, message: 'Missing Permissions' });
         role.permissions = String(body.permissions);
         return this.reply(200, role);
       }
+    }
+    if ((m = p.match(/^\/channels\/(\w+)\/permissions\/(\w+)$/)) && method === 'DELETE') {
+      for (const s of this.servers.values()) {
+        const ch = s.channels.find((c) => c.id === m[1]);
+        if (!ch) continue;
+        ch.permission_overwrites = ch.permission_overwrites.filter((o) => o.id !== m[2]);
+        return this.reply(204);
+      }
+      return this.reply(404, { code: 10003, message: 'Unknown Channel' });
     }
     if ((m = p.match(/^\/channels\/(\w+)\/permissions\/(\w+)$/)) && method === 'PUT') {
       for (const s of this.servers.values()) {

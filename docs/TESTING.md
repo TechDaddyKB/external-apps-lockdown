@@ -1,0 +1,59 @@
+# How this is tested
+
+## Automated tests (`npm test`)
+
+They run on Windows, macOS and Linux on every push. They use a fake Discord that applies
+Discord's real rules: invalid tokens are rejected, roles at or above the bot's role can't be
+edited, ties are broken by role age, and some requests are rate-limited at random.
+
+- **The full beginner flow**, with scripted answers: wrong token, then the right one, adding
+  the bot, picking moderators, moving the bot's role, confirming, leaving, and then **undoing**,
+  which must restore the server exactly.
+- **Messy-server cases:** Server Booster and integration roles, roles tied with the bot's
+  position, moderator roles above the bot, normal roles given to the bot, overrides for
+  deleted roles and for members who have left, moderator *deny* overrides, forum and stage channels.
+- **Randomized servers:** 25 servers, each with 30 roles carrying random permissions and 40
+  channels with random overrides. After every lockdown the test checks that **no other permission
+  bit changed anywhere**, that a second run finds nothing to do, and that undo is exact.
+- **A big server:** 250 roles and 500 channels with heavy rate limiting.
+- Cancelling, dry run, bad input, non-interactive mode, and bad backup files.
+
+## Testing the built programs
+
+`node test/smoke-built.mjs <program>` runs a compiled program end to end (help, lockdown, undo,
+bad token) against the fake Discord over HTTP. GitHub Actions does this for every build on
+its own operating system, before a release is published.
+
+## Live test on a real Discord server
+
+`scripts/live-test.mjs` checks the real thing. **Use a server that exists only for testing.**
+
+```bash
+DISCORD_TOKEN=... GUILD_ID=... node scripts/live-test.mjs dist/ExternalAppsLockdown-linux-x64 --i-understand
+```
+
+It creates `EAL-TEST` roles and 34 channels (categories, synced channels, a private channel,
+voice, a forum, deny-only overrides, a member override for the bot, the owner's override, and
+25 bulk channels), then:
+
+1. runs a dry run and confirms nothing changed,
+2. locks down the server and checks every role and override independently,
+3. runs again and expects "nothing needs changing",
+4. undoes from the backup and confirms the server is exactly as it was,
+5. deletes everything it created.
+
+### Baseline result (2026-12-12, version 1.0.0)
+
+On a real test server (17 existing roles, 10 channels, bot role at the bottom):
+
+- Interactive run of the compiled Linux program, with "Moderators" (above the bot) and two test roles
+  picked as moderators and `SKIP` typed at the role-order prompt: **67 changes, 0 failures.**
+  "Moderators" was correctly reported as "will NOT be changed".
+- Independent check of 108 roles and overrides: **all correct**, no other permission changed.
+  31 overrides were edited and 31 empty ones removed.
+- Second run: "Nothing needs changing".
+- Undo from the backup: **all 67 restored, identical** to before.
+- Cleanup: the server **matched its original snapshot** exactly (roles, positions, overrides).
+- `scripts/live-test.mjs` then ran the same cycle unattended: **passed**.
+- Also confirmed against real Discord: invalid tokens are rejected, edits above the bot's role
+  are refused (403 / 50013), and on a position tie the older role counts as higher.

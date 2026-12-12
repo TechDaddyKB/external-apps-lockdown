@@ -13,7 +13,8 @@ const program = path.resolve(process.argv[2]);
 const fake = new FakeDiscord({ rateLimitEvery: 4 });
 const s = fake.servers.get('g1');
 s.roles.find((r) => r.id === 'rBot').position = 7;
-const before = JSON.stringify({ roles: s.roles, channels: s.channels });
+const norm = () => JSON.stringify({ roles: s.roles, channels: s.channels.map((c) => ({ ...c, permission_overwrites: [...c.permission_overwrites].sort((a, b) => a.id.localeCompare(b.id)) })) });
+const before = norm();
 
 const server = http.createServer(async (req, res) => {
   const chunks = [];
@@ -47,16 +48,16 @@ try {
 
   const lock = await run(['--yes', '--guild', 'g1', '--mod-roles', 'rMod', '--backup-dir', backupDir]);
   assert.equal(lock.code, 0, lock.out);
-  assert.match(lock.out, /DONE! 9 change\(s\) made and checked/);
-  for (const r of s.roles.filter((x) => !x.managed)) assert.equal(has(r.permissions, USE_EXTERNAL_APPS), r.id === 'rMod', r.name);
+  assert.match(lock.out, /DONE! 10 change\(s\) made and checked/);
+  for (const r of s.roles.filter((x) => !(x.tags && 'bot_id' in x.tags))) assert.equal(has(r.permissions, USE_EXTERNAL_APPS), r.id === 'rMod', r.name);
   assert.equal(fake.joined.has('g1'), false, 'bot should have left');
 
   const [file] = fs.readdirSync(backupDir);
   fake.joined.add('g1'); // owner re-adds the bot
   const undo = await run(['--yes', '--undo', path.join(backupDir, file)]);
   assert.equal(undo.code, 0, undo.out);
-  assert.match(undo.out, /DONE! All 9 item\(s\) restored/);
-  assert.equal(JSON.stringify({ roles: s.roles, channels: s.channels }), before, 'undo restores exactly');
+  assert.match(undo.out, /DONE! All 10 item\(s\) restored/);
+  assert.equal(norm(), before, 'undo restores exactly');
 
   env.DISCORD_TOKEN = 'nope';
   const bad = await run(['--dry-run', '--guild', 'g1', '--mod-roles', 'none']);

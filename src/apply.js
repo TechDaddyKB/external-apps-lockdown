@@ -17,8 +17,8 @@ export function makeBackup({ guild, plan, modRoleIds, version, createdAt }) {
     guild: { id: guild.id, name: guild.name },
     modRoleIds,
     roleChanges: plan.roleChanges.map(({ roleId, name, before, after }) => ({ roleId, name, before, after })),
-    overwriteChanges: plan.overwriteChanges.map(({ channelId, channelName, targetId, targetType, targetName, before, after }) =>
-      ({ channelId, channelName, targetId, targetType, targetName, before, after })),
+    overwriteChanges: plan.overwriteChanges.map(({ action, channelId, channelName, targetId, targetType, targetName, before, after }) =>
+      ({ action, channelId, channelName, targetId, targetType, targetName, before, after })),
   };
 }
 
@@ -47,8 +47,12 @@ export function applyPlan(client, guildId, plan, onProgress) {
       run: () => client.setRolePermissions(guildId, c.roleId, c.after, REASON),
     })),
     ...plan.overwriteChanges.map((c) => ({
-      label: `Removed override in ${c.channelName} for ${c.targetName}`,
-      run: () => client.setOverwrite(c.channelId, c.targetId, c.targetType, c.after.allow, c.after.deny, REASON),
+      label: c.action === 'delete'
+        ? `Removed empty override in ${c.channelName} for ${c.targetName}`
+        : `Turned off override in ${c.channelName} for ${c.targetName}`,
+      run: () => c.action === 'delete'
+        ? client.deleteOverwrite(c.channelId, c.targetId, REASON)
+        : client.setOverwrite(c.channelId, c.targetId, c.targetType, c.after.allow, c.after.deny, REASON),
     })),
   ];
   return run(steps, onProgress);

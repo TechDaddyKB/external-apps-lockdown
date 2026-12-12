@@ -76,6 +76,8 @@ export function createClient({
       request('PATCH', `/guilds/${g}/roles/${r}`, { permissions }, reason),
     setOverwrite: (c, target, type, allow, deny, reason) =>
       request('PUT', `/channels/${c}/permissions/${target}`, { type, allow, deny }, reason),
+    deleteOverwrite: (c, target, reason) =>
+      request('DELETE', `/channels/${c}/permissions/${target}`, undefined, reason),
     leaveGuild: (g) => request('DELETE', `/users/@me/guilds/${g}`),
   };
 }

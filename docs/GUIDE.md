@@ -9,6 +9,9 @@ each step in order. It takes about **10 minutes**.
 - You must be the **server owner**, or an admin whose highest role is near the top of the role list.
   The owner makes this easiest.
 
+> **Is your server a few years old, with lots of roles?** Take two minutes to read
+> [What it changes (and what it doesn't)](WHAT-IT-DOES.md) first.
+
 **What's going to happen, in plain words:**
 
 You'll make a little robot account (a "bot"), give the program the robot's
@@ -151,15 +154,20 @@ Type **0** if only you (the owner) should keep it.
 
 ### If it asks you to move the bot's role
 
-Discord doesn't let a bot change roles that are higher up the list than its own
-role. If any are, the program stops and tells you. To fix it:
+**This happens on almost every server.** Discord puts a new bot's role near the bottom
+of the list, and it never lets a bot change roles above its own role, even with
+Administrator. The program lists the roles it can't reach. To fix it:
 
 1. In Discord, open your server, click the server name at the top, and choose **Server Settings**.
 2. Click **Roles**.
 3. Find the role with the **same name as your bot** (for example `Lockdown`).
    Grab it and **drag it to the very top** of the list.
 4. If a bar appears at the bottom asking you to save, click **Save Changes**.
-5. Go back to the program and press **Enter**.
+5. Go back to the program and press **Enter**. It checks again.
+
+If you can't move it (for example, you aren't the owner), type **SKIP**. The program
+then leaves those roles alone and lists them as **"will NOT be changed"**, so you know
+which ones to fix by hand: open each role, find **Use External Apps**, and switch it off.
 
 ### Check the list and say YES
 
@@ -172,14 +180,20 @@ Roles losing the permission: 3
   - @everyone
 Moderator roles getting the permission: 1
   + Moderator
-Channel/category overrides to remove: 2
-  - #memes: Member
+Channel/category overrides to turn off: 2 (in 2 channels/categories)
   - category "Chat": @everyone
+  - #memes: Member
 
 Type YES to make these changes (anything else cancels):
 ```
 
-If it looks right, type **YES** and press **Enter**.
+Read the list. If it looks right, type **YES** and press **Enter**.
+Anything else cancels without changing anything.
+
+On a big server the list can be long. That's normal: older servers often have the
+permission switched on in many channels. Only the Use External Apps setting is changed
+in each place. A name like `member 123456789` is an override for one person; the
+number is their Discord user ID.
 
 > **You may see a WARNING about "Administrator".** People with a role that has
 > Administrator can do *everything* in your server, and Discord doesn't let any

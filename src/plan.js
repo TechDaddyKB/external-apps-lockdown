@@ -3,12 +3,29 @@ import { ADMINISTRATOR, USE_EXTERNAL_APPS, has, add, remove } from './permission
 const CHANNEL_KIND = { 0: 'text', 2: 'voice', 4: 'category', 5: 'announcement', 13: 'stage', 15: 'forum', 16: 'media' };
 
 export function channelLabel(ch) {
-  return ch.type === 4 ? `category "${ch.name}"` : `#${ch.name}`;
+  const kind = { 2: 'voice channel', 4: 'category', 13: 'stage', 15: 'forum', 16: 'media channel' }[ch.type];
+  return kind ? `${kind} "${ch.name}"` : `#${ch.name}`;
+}
+
+// Roles Discord creates for bots. Other "managed" roles (Server Booster,
+// Twitch/YouTube subscriber roles) are held by real people, so they ARE changed.
+export function isBotRole(role) {
+  return Boolean(role.tags && 'bot_id' in role.tags);
+}
+
+// Discord's role order: higher position wins; on a tie (common on older
+// servers) the older role, the one with the smaller ID, is higher.
+export function compareRoles(a, b) {
+  if (a.position !== b.position) return a.position - b.position;
+  if (a.id === b.id) return 0;
+  const numeric = /^\d+$/.test(a.id) && /^\d+$/.test(b.id);
+  const aOlder = numeric ? BigInt(a.id) < BigInt(b.id) : a.id < b.id;
+  return aOlder ? 1 : -1;
 }
 
 export function botTopRole(roles, botMember) {
   const mine = roles.filter((r) => botMember.roles.includes(r.id));
-  return mine.sort((a, b) => b.position - a.position)[0] ?? null;
+  return mine.sort((a, b) => compareRoles(b, a))[0] ?? null;
 }
 
 /**
@@ -22,9 +39,7 @@ export function buildPlan({ guild, roles, channels, botMember, modRoleIds = [] }
   const mods = new Set(modRoleIds);
   const roleById = new Map(roles.map((r) => [r.id, r]));
   const top = botTopRole(roles, botMember);
-  const botTop = top?.position ?? 0;
-  const botRoleIds = new Set(botMember.roles);
-  const canEdit = (r) => r.id === guild.id || r.position < botTop;
+  const canEdit = (r) => r.id === guild.id || (top !== null && compareRoles(r, top) < 0);
 
   const plan = {
     roleChanges: [],
@@ -35,9 +50,9 @@ export function buildPlan({ guild, roles, channels, botMember, modRoleIds = [] }
     botRoleName: top?.name ?? null,
   };
 
-  for (const role of [...roles].sort((a, b) => b.position - a.position)) {
+  for (const role of [...roles].sort((a, b) => compareRoles(b, a))) {
     const name = role.id === guild.id ? '@everyone' : role.name;
-    if (has(role.permissions, ADMINISTRATOR) && !mods.has(role.id) && !role.managed) {
+    if (has(role.permissions, ADMINISTRATOR) && !mods.has(role.id) && !isBotRole(role)) {
       plan.adminRoles.push({ roleId: role.id, name });
     }
     if (mods.has(role.id)) {
@@ -47,7 +62,7 @@ export function buildPlan({ guild, roles, channels, botMember, modRoleIds = [] }
       continue;
     }
     if (!has(role.permissions, USE_EXTERNAL_APPS)) continue;
-    if (role.managed || botRoleIds.has(role.id)) {
+    if (isBotRole(role)) {
       plan.skippedBotRoles.push({ roleId: role.id, name });
       continue;
     }
@@ -65,7 +80,10 @@ export function buildPlan({ guild, roles, channels, botMember, modRoleIds = [] }
       const targetName = isRole
         ? (ow.id === guild.id ? '@everyone' : roleById.get(ow.id)?.name ?? `role ${ow.id}`)
         : `member ${ow.id}`;
+      const newAllow = remove(ow.allow, USE_EXTERNAL_APPS);
       plan.overwriteChanges.push({
+        // An override left with nothing allowed or denied is deleted (undo recreates it).
+        action: newAllow === '0' && String(ow.deny) === '0' ? 'delete' : 'edit',
         channelId: ch.id,
         channelName: channelLabel(ch),
         channelKind: CHANNEL_KIND[ch.type] ?? 'channel',
@@ -73,7 +91,7 @@ export function buildPlan({ guild, roles, channels, botMember, modRoleIds = [] }
         targetType: Number(ow.type),
         targetName,
         before: { allow: String(ow.allow), deny: String(ow.deny) },
-        after: { allow: remove(ow.allow, USE_EXTERNAL_APPS), deny: String(ow.deny) },
+        after: { allow: newAllow, deny: String(ow.deny) },
       });
     }
   }

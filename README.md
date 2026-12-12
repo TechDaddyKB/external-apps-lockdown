@@ -15,6 +15,10 @@ This program turns that permission **off for everyone**, except:
 It fixes it everywhere: on every role **and** in every channel and category
 override. Then the bot removes itself from your server.
 
+**Running it on an established server?** Read **[What it changes (and what it
+doesn't)](docs/WHAT-IT-DOES.md)** first. It's written in plain language and lists every
+case, including booster roles, roles the bot can't reach, and Administrator roles.
+
 > **Never used anything like this before?** Follow the
 > **[step-by-step guide](docs/GUIDE.md)**. It explains every click, and takes
 > about 10 minutes.
@@ -46,6 +50,7 @@ You don't need to install anything else.
 - **It saves a backup** before making changes, so you can [undo everything](docs/UNDO.md) later.
 - **It checks its own work** afterwards and tells you if anything didn't work.
 - **It only changes the "Use External Apps" permission.** Every other permission stays as it was.
+  [Exactly what it changes](docs/WHAT-IT-DOES.md).
 - **Your token stays on your computer.** It is only sent to Discord, it is never saved, and it's hidden while you paste it.
 - Every change shows up in your server's **Audit Log** with the reason "External Apps Lockdown".
 - The code is small and open for anyone to read in [`src/`](src/).
@@ -59,6 +64,7 @@ the raids stop working.
 ## Help
 
 - [Step-by-step guide](docs/GUIDE.md)
+- [What it changes (and what it doesn't)](docs/WHAT-IT-DOES.md)
 - [Undoing a lockdown](docs/UNDO.md)
 - [Troubleshooting and FAQ](docs/TROUBLESHOOTING.md)
 
@@ -69,15 +75,18 @@ the raids stop working.
 <details>
 <summary>What exactly it changes</summary>
 
-- **Roles:** removes `USE_EXTERNAL_APPS` (`1 << 50`) from every role, including `@everyone`.
-  It adds the permission to the moderator roles you pick if they don't already have it.
-  Bot roles (made by Discord for other bots) are left alone.
+- **Roles:** removes `USE_EXTERNAL_APPS` (`1 << 50`) from every role, including `@everyone`,
+  the Server Booster role and integration (Twitch/YouTube) roles. It adds the permission to the
+  moderator roles you pick if they don't already have it. Only bot roles (`tags.bot_id`) are skipped.
 - **Channel and category overrides:** every role or member override that *allows* the
-  permission is set back to neutral ("/"). Overrides for moderator roles and the
-  server owner are left alone. Overrides that *deny* it are kept.
-- **Not changed:** roles above the bot's own role (Discord doesn't allow it). The program
+  permission is set back to neutral ("/"). An override left completely empty is deleted
+  (undo recreates it). Overrides for moderator roles and the server owner are left alone.
+  Overrides that *deny* it are kept.
+- **Not changed:** roles above the bot's own role (Discord doesn't allow it). Role order follows
+  Discord's rule: higher position wins, and on a tie the older role (smaller ID) wins. The program
   tells you how to move the bot's role to the top. Roles with **Administrator** ignore
   all permissions, so the program warns you about them.
+- Exit codes: `0` done (or nothing to do), `1` error, `2` finished but something was skipped or failed.
 - The bot uses only Discord's REST API (no always-on connection, no privileged intents) and asks
   for Administrator so it can see and edit every channel, including private ones.
 - It follows Discord's rate limits automatically.
@@ -106,9 +115,8 @@ DISCORD_TOKEN=... node src/index.js --undo ~/ExternalAppsLockdown-Backups/backup
 
 Run `node src/index.js --help` for all options.
 
-**Tests:** `npm test` (Node 22+). The tests run the whole program against a fake Discord
-that applies Discord's rules (bad tokens, role order, rate limits), including a
-full lockdown followed by an undo that must restore the server exactly.
+**Tests:** `npm test` (Node 22+). See [docs/TESTING.md](docs/TESTING.md) for what's covered,
+including the live test against a real Discord server (`scripts/live-test.mjs`).
 
 **Building the programs:** `sh scripts/build.sh` (needs [Bun](https://bun.sh)). Releases are built
 by GitHub Actions when a `v*` tag is pushed.

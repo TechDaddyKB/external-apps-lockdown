@@ -2,7 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { createClient, inviteUrl, VERSION, DiscordError } from './discord.js';
-import { buildPlan, totalChanges, botTopRole } from './plan.js';
+import { buildPlan, totalChanges, botTopRole, isBotRole, compareRoles } from './plan.js';
 import { applyPlan, undoBackup, makeBackup, validateBackup, describeError } from './apply.js';
 
 const LINE = '-'.repeat(64);
@@ -248,7 +248,7 @@ async function pickModRoles({ io, args, server, interactive }) {
     if (unknown.length) throw new Error(`These role IDs are not in the server: ${unknown.join(', ')}`);
     return ids;
   }
-  const choices = roles.filter((r) => r.id !== guild.id && !r.managed).sort((a, b) => b.position - a.position);
+  const choices = roles.filter((r) => r.id !== guild.id && !isBotRole(r)).sort((a, b) => compareRoles(b, a));
   io.print('');
   io.print('STEP 3: Which role(s) are your moderators? They will KEEP the permission.');
   choices.forEach((r, i) => io.print(`  ${i + 1}) ${r.name}`));
@@ -279,9 +279,18 @@ function printPlan(io, plan) {
     io.print(`Moderator roles getting the permission: ${grants.length}`);
     grants.forEach((c) => io.print(`  + ${c.name}`));
   }
-  io.print(`Channel/category overrides to remove: ${plan.overwriteChanges.length}`);
-  plan.overwriteChanges.slice(0, 40).forEach((c) => io.print(`  - ${c.channelName}: ${c.targetName}`));
-  if (plan.overwriteChanges.length > 40) io.print(`  ...and ${plan.overwriteChanges.length - 40} more`);
+  const byChannel = new Map();
+  for (const c of plan.overwriteChanges) {
+    if (!byChannel.has(c.channelName)) byChannel.set(c.channelName, []);
+    byChannel.get(c.channelName).push(c.targetName);
+  }
+  io.print(`Channel/category overrides to turn off: ${plan.overwriteChanges.length} (in ${byChannel.size} channels/categories)`);
+  [...byChannel].slice(0, 40).forEach(([ch, targets]) => io.print(`  - ${ch}: ${targets.join(', ')}`));
+  if (byChannel.size > 40) io.print(`  ...and ${byChannel.size - 40} more channels (all listed in the backup file)`);
+  if (plan.blockedRoles.length) {
+    io.print(`Roles that will NOT be changed (they are above the bot's role): ${plan.blockedRoles.length}`);
+    plan.blockedRoles.forEach((c) => io.print(`  x ${c.name}${c.action === 'grant' ? ' (moderator role, would have been given the permission)' : ''}`));
+  }
   if (plan.skippedBotRoles.length) {
     io.print(`Bot roles left alone (bots do not use this): ${plan.skippedBotRoles.map((r) => r.name).join(', ')}`);
   }
@@ -390,7 +399,9 @@ async function runLockdown({ io, args, client, me, app, open, interactive, backu
   io.print(LINE);
   if (!result.failed.length && remaining === 0) {
     io.print(`  DONE! ${result.done.length} change(s) made and checked.`);
-    io.print('  Only the owner' + (modRoleIds.length ? ' and your moderators' : '') + ' can use external apps now.');
+    io.print(after.blockedRoles.length
+      ? '  Everything the bot was allowed to change is done. See the roles below.'
+      : '  Only the owner' + (modRoleIds.length ? ' and your moderators' : '') + ' can use external apps now.');
   } else {
     io.print(`  Finished with problems: ${result.done.length} worked, ${result.failed.length} failed.`);
     result.failed.forEach((f) => io.print(`  ! ${f.label}: ${f.error}`));
