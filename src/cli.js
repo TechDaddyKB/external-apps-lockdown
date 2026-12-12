@@ -179,7 +179,7 @@ async function loadBackupFile(given, io, interactive) {
       return data;
     } catch (err) {
       const msg = err.code === 'ENOENT' ? 'That file could not be found.' : err instanceof SyntaxError ? 'That file is not a backup file.' : err.message;
-      if (!interactive) throw new Error(msg);
+      if (!interactive) throw new Error(msg, { cause: err });
       io.print(msg);
       file = null;
     }
@@ -206,7 +206,7 @@ async function connect(io, env, makeClient, interactive) {
       return { client, me, app };
     } catch (err) {
       if (err instanceof DiscordError && err.status === 401) {
-        if (!interactive) throw new Error('Discord did not accept that token.');
+        if (!interactive) throw new Error('Discord did not accept that token.', { cause: err });
         io.print('Discord did not accept that token. Make sure you copied the whole');
         io.print('thing (use "Reset Token" in the Developer Portal to get a fresh one).');
         token = '';
@@ -264,7 +264,7 @@ async function loadServer(client, guildId, botId) {
   return { guild, roles, channels, botMember };
 }
 
-async function pickModRoles({ io, args, server, interactive }) {
+async function pickModRoles({ io, args, server }) {
   const { guild, roles } = server;
   if (args.modRoles !== undefined) {
     if (/^none$/i.test(args.modRoles.trim())) return [];
@@ -380,9 +380,10 @@ async function runLockdown({ io, args, client, me, app, open, interactive, saveF
   let server = await loadServer(client, partial.id, me.id);
   io.print(`Working on server "${server.guild.name}".`);
 
-  const modRoleIds = await pickModRoles({ io, args, server, interactive });
-  let plan;
-  ({ server, plan } = await ensureHierarchy({ io, client, guildId: server.guild.id, botId: me.id, modRoleIds, interactive }));
+  const modRoleIds = await pickModRoles({ io, args, server });
+  const checked = await ensureHierarchy({ io, client, guildId: server.guild.id, botId: me.id, modRoleIds, interactive });
+  server = checked.server;
+  const { plan } = checked;
   const { guild } = server;
   const modRoleNames = modRoleIds.map((id) => server.roles.find((r) => r.id === id)?.name ?? id);
   const base = { guild, modRoleNames, version: VERSION };
@@ -451,7 +452,7 @@ async function runLockdown({ io, args, client, me, app, open, interactive, saveF
   return { code: result.failed.length || remaining || after.blockedRoles.length ? 2 : 0, report };
 }
 
-async function runUndo({ io, args, client, me, app, backup, open, interactive, saveFile, now }) {
+async function runUndo({ io, args, client, app, backup, open, interactive, saveFile, now }) {
   const partial = await pickGuild({ io, args, client, app, open, interactive, wantedId: backup.guild.id });
   const count = backup.roleChanges.length + backup.overwriteChanges.length;
   io.print('');

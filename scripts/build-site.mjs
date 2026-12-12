@@ -24,7 +24,11 @@ const LINKS = {
   '../examples/example-report.txt': 'example-report.html', '../README.md': REPO,
 };
 
-const slug = (text) => text.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\w\- ]+/g, '').trim().replace(/ /g, '-');
+// GitHub-style heading anchors: keep letters, digits, "-" and "_"; spaces become "-".
+const slug = (text) => text.toLowerCase().replace(/[^\w\- ]+/g, '').trim().replace(/ /g, '-');
+const isExternal = (url) => {
+  try { return new URL(url).hostname !== 'techdaddykb.github.io'; } catch { return false; }
+};
 function fixHref(href) {
   if (!href || /^(https?:|mailto:|#)/.test(href)) return href;
   const [file, hash] = href.split('#');
@@ -46,8 +50,9 @@ function render(md) {
       },
       link({ href, title, tokens }) {
         const t = title ? ` title="${title}"` : '';
-        const ext = /^https?:/.test(fixHref(href)) && !fixHref(href).startsWith('https://techdaddykb.github.io') ? ' rel="noopener"' : '';
-        return `<a href="${fixHref(href)}"${t}${ext}>${this.parser.parseInline(tokens)}</a>`;
+        const url = fixHref(href);
+        const ext = isExternal(url) ? ' rel="noopener"' : '';
+        return `<a href="${url}"${t}${ext}>${this.parser.parseInline(tokens)}</a>`;
       },
       image({ href, text }) {
         // Tap or click a picture to see it full size (helps on small screens).

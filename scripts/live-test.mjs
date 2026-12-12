@@ -79,11 +79,12 @@ async function cleanup() {
   for (const id of made.roles) await c.request('DELETE', `/guilds/${G}/roles/${id}`, undefined, REASON).catch(() => {});
 }
 
+let original = null;
 try {
   const guild = await c.guild(G);
   const me = await c.me();
   console.log(`Live test on "${guild.name}" using ${programArg ?? 'node src/index.js'}`);
-  const original = await snapshot();
+  original = await snapshot();
 
   console.log('Setting up messy roles and channels...');
   const role = async (name, perms) => { const r = await c.request('POST', `/guilds/${G}/roles`, { name, permissions: str(perms) }, REASON); made.roles.push(r.id); return r.id; };
@@ -121,7 +122,7 @@ try {
   };
   const preview = reportOf('preview');
   check(/PREVIEW ONLY - nothing was changed/.test(preview), 'preview report saved');
-  check(/#eal-bulk-25   \(in category "EAL-TEST Bulk"\)\n(  .*\n)*?  @everyone +Will be turned OFF/.test(preview), 'preview report lists channels with their category');
+  check(/#eal-bulk-25 {3}\(in category "EAL-TEST Bulk"\)\n( {2}.*\n)*? {2}@everyone +Will be turned OFF/.test(preview), 'preview report lists channels with their category');
   check(/EAL-TEST Mod +Will be turned ON/.test(preview) && /EAL-TEST Helper +Kept ON \(moderator role\)/.test(preview), 'preview report shows moderator roles');
   check(/\(server owner\)\s+Kept \(server owner\)/.test(preview), 'preview report shows the owner override kept');
 
@@ -156,6 +157,7 @@ try {
 } finally {
   console.log('Cleaning up test roles and channels...');
   await cleanup();
+  if (original) check(normalize(await snapshot()) === normalize(original), 'server is exactly as it was before the test');
 }
 console.log(failures ? `\nLIVE TEST FAILED (${failures})` : '\nLIVE TEST PASSED');
 process.exit(failures ? 1 : 0);

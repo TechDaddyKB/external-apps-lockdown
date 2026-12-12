@@ -25,9 +25,20 @@ jobs:
           node-version: 22
       - run: npm test
 
+  lint:
+    name: Code quality (ESLint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run lint
+
   build:
     name: Build ${{ matrix.target }}
-    needs: test
+    needs: [test, lint]
     strategy:
       fail-fast: false
       matrix:
@@ -44,7 +55,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       - name: Build
         shell: bash
         run: sh scripts/build.sh ${{ matrix.target }}

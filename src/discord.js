@@ -44,7 +44,7 @@ export function createClient({
       }
 
       const text = await res.text();
-      let data = null;
+      let data;
       try { data = text ? JSON.parse(text) : null; } catch { data = { message: text }; }
 
       if (res.status === 429 && attempt < maxRetries) {

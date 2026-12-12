@@ -20,6 +20,17 @@ edited, ties are broken by role age, and some requests are rate-limited at rando
   line by line (changed, kept, skipped and blocked items, categories, owner, Administrator).
 - Cancelling, check only, bad input, non-interactive mode, and bad backup files.
 
+## Security and code-quality checks
+
+- **CodeQL** (`.github/workflows/codeql.yml`) scans the JavaScript code and the GitHub Actions
+  workflows with GitHub's *security-and-quality* checks on every push, on pull requests, and weekly.
+  Results are in the repo's **Security and quality** tab.
+- **ESLint** (`npm run lint`) checks code quality on every push. The build doesn't run if it fails.
+- **Dependabot** watches the dependencies (only the website build has any; the program has none) and
+  the GitHub Actions used by the workflows. It opens pull requests for updates and security fixes.
+- **Secret scanning with push protection** blocks pushes that contain known kinds of secrets.
+- Third-party GitHub Actions are pinned to an exact commit.
+
 ## Testing the built programs
 
 `node test/smoke-built.mjs <program>` runs a compiled program end to end (help, lockdown, undo,

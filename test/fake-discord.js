@@ -95,13 +95,13 @@ export class FakeDiscord {
       if (method === 'GET' && rest === '') return this.reply(200, s.guild);
       if (method === 'GET' && rest === '/roles') return this.reply(200, structuredClone(s.roles));
       if (method === 'GET' && rest === '/channels') return this.reply(200, structuredClone(s.channels));
-      let r;
-      if (method === 'GET' && (r = rest.match(/^\/members\/(\w+)$/))) {
-        const mem = s.members[r[1]];
-        return mem ? this.reply(200, { user: { id: r[1] }, ...structuredClone(mem) }) : this.reply(404, { code: 10007, message: 'Unknown Member' });
+      let match;
+      if (method === 'GET' && (match = rest.match(/^\/members\/(\w+)$/))) {
+        const mem = s.members[match[1]];
+        return mem ? this.reply(200, { user: { id: match[1] }, ...structuredClone(mem) }) : this.reply(404, { code: 10007, message: 'Unknown Member' });
       }
-      if (method === 'PATCH' && (r = rest.match(/^\/roles\/(\w+)$/))) {
-        const role = s.roles.find((x) => x.id === r[1]);
+      if (method === 'PATCH' && (match = rest.match(/^\/roles\/(\w+)$/))) {
+        const role = s.roles.find((x) => x.id === match[1]);
         if (!role) return this.reply(404, { code: 10011, message: 'Unknown Role' });
         const idx = (r) => s.roles.indexOf(r); // array order stands in for creation order
         const above = (a, b) => a.position > b.position || (a.position === b.position && idx(a) < idx(b));

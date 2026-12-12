@@ -79,10 +79,10 @@ test('full beginner flow: bad token, role order fix, lockdown, leave, then undo 
   assert.match(report, /Server Booster +Turned OFF/);
   assert.match(report, /MusicBot +Left alone \(belongs to a bot\)/);
   assert.match(report, /Moderator +Turned ON/);
-  assert.match(report, /#general   \(in category "Chat"\)\n  @everyone +Turned OFF \(override removed/);
+  assert.match(report, /#general {3}\(in category "Chat"\)\n {2}@everyone +Turned OFF \(override removed/);
   assert.match(report, /Moderator +Kept \(moderator role\)/);
   assert.match(report, /member owner1 \(server owner\) +Kept \(server owner\)/);
-  assert.match(report, /#memes\n  Member +Turned OFF \(its other settings kept\)/);
+  assert.match(report, /#memes\n {2}Member +Turned OFF \(its other settings kept\)/);
   assert.match(report, /ROLES WITH ADMINISTRATOR\n[^]*Head Admin/);
   assert.match(report, new RegExp(`Backup: +.*${backupName}`));
   assert.match(io.output, /A report of everything was saved here/);

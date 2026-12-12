@@ -56,11 +56,11 @@ const answers = [
   ['Type 1, 2 or 3', '1'],
   ['Bot token:', null, 'secret'],
   ['Press Enter after you have added the bot', () => { fake.joined.add('100'); return ''; }],
-  ['Type 1 and press Enter', '1', 'cut'],
-  ['Type the number(s)', '2', 'cut'],
-  ['Press Enter when done', () => { server.roles.find((r) => r.id === '170').position = 9; return ''; }, 'cut'],
-  ['Type YES', 'YES', 'cut'],
-  ['Remove the bot', '', 'cut'],
+  ['Type 1 and press Enter', '1'],
+  ['Type the number(s)', '2'],
+  ['Press Enter when done', () => { server.roles.find((r) => r.id === '170').position = 9; return ''; }],
+  ['Type YES', 'YES'],
+  ['Remove the bot', ''],
   ['Open the report now?', ''],
   ['Press Enter to close', ''],
 ];
@@ -70,7 +70,7 @@ const io = {
   async ask(q) { return this._answer(q, false); },
   async askSecret(q) { return this._answer(q, true); },
   async _answer(q, secret) {
-    const [match, a, flag] = answers.shift();
+    const [match, a] = answers.shift();
     if (!q.includes(match)) throw new Error(`Expected prompt "${match}" but got "${q}"`);
     const value = typeof a === 'function' ? a() : a ?? 'token';
     const lines = q.split('\n');
@@ -83,7 +83,7 @@ const io = {
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'eal-shots-'));
 await main([], io, {
   env: {}, outputDir: 'C:\\Users\\You\\ExternalAppsLockdown',
-  createClient: (token) => createClient({ token: 'good-token', fetch: fake.fetch, sleep: async () => {} }),
+  createClient: (_token) => createClient({ token: 'good-token', fetch: fake.fetch, sleep: async () => {} }),
   openUrl: () => {}, now: () => new Date('2026-12-12T19:50:00Z'),
   // keep report/backup files out of the repo
   ...{ outputDir: tmp },
