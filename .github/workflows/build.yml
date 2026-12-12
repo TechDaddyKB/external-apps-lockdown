@@ -86,7 +86,7 @@ jobs:
           $bmp = $icon.ToBitmap()
           $c = $bmp.GetPixel(4, [int]($bmp.Height / 2))
           "Icon pixel at left edge: R=$($c.R) G=$($c.G) B=$($c.B)"
-          if (-not ($c.B -gt 150 -and $c.R -lt 80)) { throw 'The program does not have the External Apps Lockdown icon' }
+          if (-not ($c.B -gt 180 -and $c.B -gt $c.R + 100)) { throw 'The program does not have the External Apps Lockdown icon (expected the brand blue at the left edge)' }
       - name: Sign (ad-hoc) so macOS will run it
         if: runner.os == 'macOS'
         run: codesign --force --sign - "dist/${{ matrix.file }}"
