@@ -1,6 +1,6 @@
 // Tiny Discord REST client. No gateway connection is needed for this tool.
 export const API_BASE = 'https://discord.com/api/v10';
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 
 export class DiscordError extends Error {
   constructor(status, body, method, path) {

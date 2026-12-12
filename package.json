@@ -1,6 +1,6 @@
 {
   "name": "external-apps-lockdown",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Turn off Discord's \"Use External Apps\" permission for everyone except the owner and moderators, then remove the bot.",
   "type": "module",
   "bin": {

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1 - 2026-12-12
+
+No change in what the program does: the same lockdown, undo, reports and checks as 1.0.0.
+
+- Internal clean-ups found by the new code-quality checks (ESLint).
+- Updated the tools used to test, build and publish (GitHub Actions), and pinned a third-party one.
+- Added security and quality scanning: CodeQL, ESLint, Dependabot and secret scanning.
+- New guide website with download buttons and a picture for every step:
+  https://techdaddykb.github.io/external-apps-lockdown/
+
 ## 1.0.0 - 2026-12-12
 
 - First release: turns off "Use External Apps" on every role and every channel/category
@@ -11,6 +21,4 @@
 - Covers older, messy servers: Server Booster and integration roles are included (only bot roles
   are skipped), role-position ties follow Discord's rule, overrides left empty are removed, and
   roles the bot can't reach are listed clearly.
-- Security and quality checks: CodeQL (security-and-quality), ESLint, Dependabot, secret scanning.
-- Guide website with pictures: https://techdaddykb.github.io/external-apps-lockdown/
 - Tested against a real Discord server with a reusable live test (`scripts/live-test.mjs`).
