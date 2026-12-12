@@ -131,6 +131,13 @@ by GitHub Actions when a `v*` tag is pushed.
 
 </details>
 
+## Contributing
+
+Changes by people and AI agents follow [AGENTS.md](AGENTS.md): every change a user could notice
+updates the docs and `CHANGELOG.md`, and every release updates the website's
+[Changelog](https://techdaddykb.github.io/external-apps-lockdown/changelog.html). Run `npm run check`
+before you push.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

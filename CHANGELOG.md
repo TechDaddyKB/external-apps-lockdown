@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The website has a new **Changelog** page listing every version and what changed, and the home page
+  shows when the latest version came out. No change in what the program does.
+
 ## 1.0.2 - 2026-12-12
 
 - Fixed the Mac downloads: the zip now unpacks straight to the program, instead of to a

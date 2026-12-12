@@ -36,9 +36,23 @@ jobs:
       - run: npm ci
       - run: npm run lint
 
+  release-checks:
+    name: Release and docs checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      # Versions in package.json, package-lock.json, src/discord.js, CHANGELOG.md (and the tag) must agree.
+      - run: node scripts/check-release.mjs "${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}"
+      # The website must build and have no broken links.
+      - run: node scripts/build-site.mjs _site --check
+
   build:
     name: Build ${{ matrix.target }}
-    needs: [test, lint]
+    needs: [test, lint, release-checks]
     strategy:
       fail-fast: false
       matrix:

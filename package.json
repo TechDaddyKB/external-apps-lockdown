@@ -11,7 +11,8 @@
     "test": "node --test \"test/*.test.js\"",
     "build": "sh scripts/build.sh",
     "site": "node scripts/build-site.mjs",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "check": "eslint . && node --test \"test/*.test.js\" && node scripts/check-release.mjs && node scripts/build-site.mjs _site --check"
   },
   "engines": {
     "node": ">=20"

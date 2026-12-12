@@ -5,7 +5,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'site/**', 'examples/**', 'scripts/build-site.mjs', 'package.json', 'package-lock.json', '.github/workflows/pages.yml']
+    paths: ['docs/**', 'site/**', 'examples/**', 'CHANGELOG.md', 'scripts/build-site.mjs', 'scripts/changelog.mjs', 'package.json', 'package-lock.json', '.github/workflows/pages.yml']
   release:
     types: [published]
   workflow_dispatch:
@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: node scripts/build-site.mjs _site
+      - run: node scripts/build-site.mjs _site --check
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

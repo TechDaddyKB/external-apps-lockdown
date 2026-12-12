@@ -4,9 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
+import { parseChangelog } from './changelog.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const out = path.resolve(process.argv[2] ?? path.join(root, '_site'));
+const args = process.argv.slice(2);
+const out = path.resolve(args.find((a) => !a.startsWith('--')) ?? path.join(root, '_site'));
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const REPO = 'https://github.com/TechDaddyKB/external-apps-lockdown';
 const DL = `${REPO}/releases/latest/download`;
@@ -21,7 +23,7 @@ const PAGES = [
 const LINKS = {
   'GUIDE.md': 'guide.html', 'WHAT-IT-DOES.md': 'what-it-does.html', 'UNDO.md': 'undo.html',
   'TROUBLESHOOTING.md': 'troubleshooting.html', 'TESTING.md': 'testing.html',
-  '../examples/example-report.txt': 'example-report.html', '../README.md': REPO,
+  '../examples/example-report.txt': 'example-report.html', '../README.md': REPO, '../CHANGELOG.md': 'changelog.html',
 };
 
 // GitHub-style heading anchors: keep letters, digits, "-" and "_"; spaces become "-".
@@ -64,7 +66,7 @@ function render(md) {
 }
 
 function layout({ title, body, current, description }) {
-  const nav = [{ out: 'index.html', nav: 'Home' }, ...PAGES.filter((p) => p.nav)]
+  const nav = [{ out: 'index.html', nav: 'Home' }, ...PAGES.filter((p) => p.nav), { out: 'changelog.html', nav: 'Changelog' }]
     .map((p) => `<a href="${p.out}"${p.out === current ? ' aria-current="page"' : ''}>${p.nav}</a>`).join('\n');
   return `<!doctype html>
 <html lang="en">
@@ -118,6 +120,18 @@ fs.writeFileSync(path.join(out, 'example-report.html'), layout({
   body: `<h1>Example report</h1><p>This is a real report from a test server (IDs replaced). The program saves one like it every time it runs, as a normal text file you can open with Notepad or TextEdit.</p><pre>${report}</pre>`,
 }));
 
+// Changelog page, built from CHANGELOG.md (released versions only).
+const { releases } = parseChangelog(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'));
+const longDate = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+const changelogBody = `<h1>Changelog</h1>
+<p>Every version of External Apps Lockdown and what changed in it, newest first.
+The <a href="index.html#download">download buttons</a> always give you the newest version.</p>
+${releases.map((rel, i) => `<h2 id="v${rel.version.replace(/\./g, '-')}">Version ${rel.version}${i === 0 ? ' <small>(latest)</small>' : ''}</h2>
+<p><small>Released ${longDate(rel.date)} &middot; <a href="${REPO}/releases/tag/v${rel.version}" rel="noopener">Downloads for this version</a></small></p>
+${render(rel.body).html}`).join('\n')}`;
+fs.writeFileSync(path.join(out, 'changelog.html'), layout({ title: 'Changelog - External Apps Lockdown', body: changelogBody, current: 'changelog.html', description: 'What changed in each version of External Apps Lockdown.' }));
+const latest = releases[0];
+
 const index = `
 <section class="hero">
 <h1>Stop "external app" image raids on your Discord server</h1>
@@ -129,7 +143,7 @@ This free program switches it off everywhere, except for you and your moderators
 <div class="download" id="download">
 <h2 id="dl-title">Download</h2>
 <div id="dl-main"></div>
-<p class="note">Version ${pkg.version}. Nothing else to install. <a href="guide.html#part-2-download-and-open-the-program-about-2-minutes">How to open it</a></p>
+<p class="note">Version ${pkg.version}${latest ? `, released ${longDate(latest.date)}. <a href="changelog.html">What's new</a>` : ''}. Nothing else to install. <a href="guide.html#part-2-download-and-open-the-program-about-2-minutes">How to open it</a></p>
 <div class="others">Other computers:
 <a href="${DL}/ExternalAppsLockdown-windows.exe">Windows</a> &middot;
 <a href="${DL}/ExternalAppsLockdown-mac-apple-silicon.zip">Mac (Apple chip)</a> &middot;
@@ -192,3 +206,26 @@ hundreds of channels. <a href="what-it-does.html">Read exactly what it changes</
 fs.writeFileSync(path.join(out, 'index.html'), layout({ title: 'External Apps Lockdown - stop Discord image raids', body: index, current: 'index.html', description: 'Free program that turns off Discord\'s "Use External Apps" permission everywhere except the owner and moderators, to stop image raids.' }));
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
 console.log(`Built site in ${out}: ${fs.readdirSync(out).join(', ')}`);
+
+// --check: fail if any local link, picture or #section on the site is broken.
+if (args.includes('--check')) {
+  const pages = fs.readdirSync(out).filter((f) => f.endsWith('.html'));
+  const ids = Object.fromEntries(pages.map((f) => [f, new Set([...fs.readFileSync(path.join(out, f), 'utf8').matchAll(/id="([^"]+)"/g)].map((m) => m[1]))]));
+  const broken = [];
+  for (const f of pages) {
+    const html = fs.readFileSync(path.join(out, f), 'utf8').replace(/<script[\s\S]*?<\/script>/g, '');
+    for (const [, href] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
+      if (/^(https?:|mailto:)/.test(href)) continue;
+      const [file, hash] = href.split('#');
+      const target = file || f;
+      if (!fs.existsSync(path.join(out, target))) broken.push(`${f}: ${href} (missing file)`);
+      else if (hash && ids[target] && !ids[target].has(hash)) broken.push(`${f}: ${href} (no such section)`);
+    }
+  }
+  if (broken.length) {
+    console.error(`Website link check FAILED (${broken.length}):`);
+    broken.forEach((b) => console.error(`  - ${b}`));
+    process.exit(1);
+  }
+  console.log(`Website link check passed (${pages.length} pages).`);
+}

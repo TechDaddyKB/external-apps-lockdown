@@ -30,6 +30,9 @@ edited, ties are broken by role age, and some requests are rate-limited at rando
   the GitHub Actions used by the workflows. It opens pull requests for updates and security fixes.
 - **Secret scanning with push protection** blocks pushes that contain known kinds of secrets.
 - Third-party GitHub Actions are pinned to an exact commit.
+- **Release and docs checks** (`scripts/check-release.mjs`, `scripts/build-site.mjs --check`) make
+  sure the version numbers and `CHANGELOG.md` agree, and that the website has no broken links.
+  Releases are blocked if they fail. See [AGENTS.md](../AGENTS.md).
 
 ## Testing the built programs
 
