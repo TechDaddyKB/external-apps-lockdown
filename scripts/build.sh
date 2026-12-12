@@ -15,5 +15,14 @@ for t in $TARGETS; do
     *) echo "Unknown target: $t" >&2; exit 1 ;;
   esac
   echo "Building $out"
-  bun build src/index.js --compile --minify --target="$bt" --outfile "$out"
+  if [ "$t" = windows-x64 ]; then
+    # Icon and file details shown by Windows (Properties, and the "protected your PC" screen).
+    version=$(node -p "require('./package.json').version")
+    bun build src/index.js --compile --minify --target="$bt" --outfile "$out" \
+      --windows-icon=brand/icon.ico --windows-title="External Apps Lockdown" \
+      --windows-publisher="Tech Daddy Digital" --windows-version="$version.0" \
+      --windows-description="Turns off Discord's Use External Apps permission to stop image raids"
+  else
+    bun build src/index.js --compile --minify --target="$bt" --outfile "$out"
+  fi
 done

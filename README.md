@@ -1,3 +1,5 @@
+<p align="center"><a href="https://techdaddykb.github.io/external-apps-lockdown/"><img src="brand/social-preview.png" alt="External Apps Lockdown: stop external app image raids on your Discord server" width="820"></a></p>
+
 # External Apps Lockdown
 
 [![Tests and build](https://github.com/TechDaddyKB/external-apps-lockdown/actions/workflows/build.yml/badge.svg)](https://github.com/TechDaddyKB/external-apps-lockdown/actions/workflows/build.yml)
@@ -137,6 +139,12 @@ Changes by people and AI agents follow [AGENTS.md](AGENTS.md): every change a us
 updates the docs and `CHANGELOG.md`, and every release updates the website's
 [Changelog](https://techdaddykb.github.io/external-apps-lockdown/changelog.html). Run `npm run check`
 before you push.
+
+## Branding
+
+External Apps Lockdown is a [Tech Daddy Digital](https://techdaddydigital.com/) tool. The icon is
+`brand/icon.svg`; `sh scripts/build-brand.sh` regenerates every icon size, the Windows program
+icon and the social preview image from it.
 
 ## License
 

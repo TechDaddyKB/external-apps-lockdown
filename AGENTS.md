@@ -81,6 +81,22 @@ Builds and releases don't run if any of these fail.
 | `node scripts/screenshots/program-shots.mjs` | Regenerate the program pictures in `docs/images/` (needs Chromium or Chrome) |
 | `DISCORD_TOKEN=... GUILD_ID=... node scripts/live-test.mjs <program> --i-understand` | Full test on a **real test server**, never one with real members. Never commit tokens. |
 
+## Brand
+
+This is a [Tech Daddy Digital](https://techdaddydigital.com/) tool and follows that site's look:
+navy ground `#0B1120`, panels `#121B2E`, the brand gradient
+(`#0195DA` → `#00B361` → `#AF0070` → `#6E0075`), white circuit-trace art, and condensed uppercase
+headings. The stylesheet is `site/style.css`.
+
+- The icon master is `brand/icon.svg`. After changing it or `brand/social-preview.html`, run
+  `sh scripts/build-brand.sh` (needs rsvg-convert, ImageMagick and Chromium) and commit the results.
+  Never edit the generated PNG/ICO files by hand.
+- The Windows program gets its icon and details in `scripts/build.sh` (Windows builds only).
+  CI checks them.
+- This tool is also listed on techdaddydigital.com under Discord tools (private repo
+  `TechDaddyKB/techdaddydigital-site`). When a release changes what the tool does or its version, update
+  that listing too.
+
 ## Other rules for this project
 
 - The program has **no runtime dependencies**. Don't add any. Dev dependencies (ESLint, `marked` for

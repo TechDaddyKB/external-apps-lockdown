@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- New look: an icon for External Apps Lockdown, and the website now matches the
+  [Tech Daddy Digital](https://techdaddydigital.com/) brand. Shared links show a preview picture.
+- On Windows, the program now shows its icon, with "Tech Daddy Digital" as the publisher
+  in its file details.
 - The website has a new **Changelog** page listing every version and what changed, and the home page
   shows when the latest version came out. No change in what the program does.
 

@@ -73,6 +73,20 @@ jobs:
       - name: Build
         shell: bash
         run: sh scripts/build.sh ${{ matrix.target }}
+      - name: Check the Windows program's icon and details
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $f = "dist/${{ matrix.file }}"
+          $v = (Get-Item $f).VersionInfo
+          $v | Format-List ProductName, CompanyName, FileDescription, ProductVersion
+          if ($v.ProductName -ne 'External Apps Lockdown' -or $v.CompanyName -ne 'Tech Daddy Digital') { throw 'Windows details missing' }
+          Add-Type -AssemblyName System.Drawing
+          $icon = [System.Drawing.Icon]::ExtractAssociatedIcon((Resolve-Path $f))
+          $bmp = $icon.ToBitmap()
+          $c = $bmp.GetPixel(4, [int]($bmp.Height / 2))
+          "Icon pixel at left edge: R=$($c.R) G=$($c.G) B=$($c.B)"
+          if (-not ($c.B -gt 150 -and $c.R -lt 80)) { throw 'The program does not have the External Apps Lockdown icon' }
       - name: Sign (ad-hoc) so macOS will run it
         if: runner.os == 'macOS'
         run: codesign --force --sign - "dist/${{ matrix.file }}"

@@ -13,13 +13,25 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const REPO = 'https://github.com/TechDaddyKB/external-apps-lockdown';
 const DL = `${REPO}/releases/latest/download`;
 
+const SITE_URL = 'https://techdaddykb.github.io/external-apps-lockdown/';
+const BRAND_URL = 'https://techdaddydigital.com/';
 const PAGES = [
-  { src: 'docs/GUIDE.md', out: 'guide.html', nav: 'Step-by-step guide' },
-  { src: 'docs/WHAT-IT-DOES.md', out: 'what-it-does.html', nav: 'What it changes' },
-  { src: 'docs/UNDO.md', out: 'undo.html', nav: 'Undo' },
-  { src: 'docs/TROUBLESHOOTING.md', out: 'troubleshooting.html', nav: 'Help' },
-  { src: 'docs/TESTING.md', out: 'testing.html', nav: null },
+  { src: 'docs/GUIDE.md', out: 'guide.html', nav: 'Step-by-step guide', sub: 'Every click, with pictures. No experience needed.' },
+  { src: 'docs/WHAT-IT-DOES.md', out: 'what-it-does.html', nav: 'What it changes', sub: 'Exactly what the program changes on your server, and what it leaves alone.' },
+  { src: 'docs/UNDO.md', out: 'undo.html', nav: 'Undo', sub: 'Put every role and channel back exactly as it was.' },
+  { src: 'docs/TROUBLESHOOTING.md', out: 'troubleshooting.html', nav: 'Help', sub: 'Answers to common problems and questions.' },
+  { src: 'docs/TESTING.md', out: 'testing.html', nav: null, sub: 'How every version is checked before you download it.' },
 ];
+
+// The brand's circuit-trace art, as on techdaddydigital.com.
+const TRACES = `<svg class="traces" viewBox="0 0 600 300" fill="none" stroke="#fff" stroke-width="2.4" aria-hidden="true">
+<path d="M70 300 230 180h44l150-112h70"/><circle cx="70" cy="300" r="7" fill="#fff"/><circle cx="494" cy="68" r="7" fill="#fff"/>
+<path d="M190 300 330 196h52l128-96"/><circle cx="510" cy="100" r="7" fill="#fff"/>
+<path d="M300 40 430 -56"/><circle cx="300" cy="40" r="7" fill="#fff"/>
+<path d="M380 300 520 196v-60l100-74"/><circle cx="380" cy="300" r="7" fill="#fff"/>
+<path d="M140 120 260 32"/><circle cx="140" cy="120" r="7" fill="#fff"/></svg>`;
+const slimBand = (title, sub) => `<div class="band slim"><div class="wrap">${TRACES}
+<div class="hero"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div></div></div></div>`;
 const LINKS = {
   'GUIDE.md': 'guide.html', 'WHAT-IT-DOES.md': 'what-it-does.html', 'UNDO.md': 'undo.html',
   'TROUBLESHOOTING.md': 'troubleshooting.html', 'TESTING.md': 'testing.html',
@@ -65,30 +77,46 @@ function render(md) {
   return { html: marked.parse(md), headings };
 }
 
-function layout({ title, body, current, description }) {
+function layout({ title, body, current, description, band = '', path: pagePath = current }) {
   const nav = [{ out: 'index.html', nav: 'Home' }, ...PAGES.filter((p) => p.nav), { out: 'changelog.html', nav: 'Changelog' }]
     .map((p) => `<a href="${p.out}"${p.out === current ? ' aria-current="page"' : ''}>${p.nav}</a>`).join('\n');
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${title}</title>
 <meta name="description" content="${description}">
+<link rel="canonical" href="${SITE_URL}${pagePath === 'index.html' ? '' : pagePath}">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon-64.png" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0B1120">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="External Apps Lockdown · Tech Daddy Digital">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
+<meta property="og:url" content="${SITE_URL}${pagePath === 'index.html' ? '' : pagePath}">
+<meta property="og:image" content="${SITE_URL}social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="site"><div class="in">
-<a class="brand" href="index.html">External Apps Lockdown</a>
-<nav>${nav}</nav>
+<header class="site"><div class="wrap">
+<a class="brand" href="index.html"><img src="icon.svg" alt="" width="34" height="34">External Apps Lockdown</a>
+<nav aria-label="Main">${nav}</nav>
 </div></header>
-<main>
+${band}
+<main><div class="wrap">
 ${body}
-</main>
-<footer class="site"><div class="in">
-External Apps Lockdown ${pkg.version} &middot; free and open source (MIT) &middot;
-<a href="${REPO}">Source code on GitHub</a> &middot; <a href="${REPO}/issues">Report a problem</a><br>
-This is an independent community tool. It is not made by, or affiliated with, Discord.
+</div></main>
+<footer class="site"><div class="wrap">
+<a class="by" href="${BRAND_URL}"><img src="tdd-head.png" alt="" width="27" height="30">A Tech Daddy Digital tool</a>
+<nav aria-label="Footer"><a href="${REPO}">Source code on GitHub</a><a href="${REPO}/issues">Report a problem</a><a href="changelog.html">Version ${pkg.version}</a><a href="mailto:support@techdaddydigital.com">support@techdaddydigital.com</a></nav>
+<p>Free and open source (MIT). An independent community tool, not made by or affiliated with Discord.</p>
 </div></footer>
 </body>
 </html>
@@ -97,7 +125,9 @@ This is an independent community tool. It is not made by, or affiliated with, Di
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'images'), { recursive: true });
-fs.copyFileSync(path.join(root, 'site', 'style.css'), path.join(out, 'style.css'));
+// site/ holds the stylesheet and the icons made by scripts/build-brand.sh.
+for (const f of fs.readdirSync(path.join(root, 'site'))) fs.copyFileSync(path.join(root, 'site', f), path.join(out, f));
+fs.copyFileSync(path.join(root, 'brand', 'tdd-head.png'), path.join(out, 'tdd-head.png'));
 for (const f of fs.readdirSync(path.join(root, 'docs', 'images'))) {
   fs.copyFileSync(path.join(root, 'docs', 'images', f), path.join(out, 'images', f));
 }
@@ -106,39 +136,36 @@ for (const page of PAGES) {
   const md = fs.readFileSync(path.join(root, page.src), 'utf8');
   const { html, headings } = render(md);
   const title = md.match(/^# (.*)$/m)?.[1] ?? page.nav;
-  let body = html;
+  let body = html.replace(/<h1[^>]*>[\s\S]*?<\/h1>\n?/, ''); // the title goes in the band instead
   if (page.out === 'guide.html') {
     const toc = `<div class="toc"><b>On this page</b><ol>${headings.map((h) => `<li><a href="#${h.id}">${h.html}</a></li>`).join('')}</ol></div>`;
     body = body.replace(/(<\/p>\n)/, `$1${toc}\n`); // after the intro paragraph
   }
-  fs.writeFileSync(path.join(out, page.out), layout({ title: `${title} - External Apps Lockdown`, body, current: page.out, description: 'Turn off Discord\'s "Use External Apps" permission to stop image raids.' }));
+  fs.writeFileSync(path.join(out, page.out), layout({ title: `${title} · External Apps Lockdown`, band: slimBand(title, page.sub), body, current: page.out, description: 'Turn off Discord\'s "Use External Apps" permission to stop image raids.' }));
 }
 
 const report = fs.readFileSync(path.join(root, 'examples', 'example-report.txt'), 'utf8').replace(/&/g, '&amp;').replace(/</g, '&lt;');
 fs.writeFileSync(path.join(out, 'example-report.html'), layout({
-  title: 'Example report - External Apps Lockdown', current: 'example-report.html', description: 'An example of the report the program saves.',
-  body: `<h1>Example report</h1><p>This is a real report from a test server (IDs replaced). The program saves one like it every time it runs, as a normal text file you can open with Notepad or TextEdit.</p><pre>${report}</pre>`,
+  title: 'Example report · External Apps Lockdown', current: 'example-report.html', description: 'An example of the report the program saves.',
+  band: slimBand('Example report', 'What the program saves after every run.'),
+  body: `<p>This is a real report from a test server (IDs replaced). The program saves one like it every time it runs, as a normal text file you can open with Notepad or TextEdit.</p><pre>${report}</pre>`,
 }));
 
 // Changelog page, built from CHANGELOG.md (released versions only).
 const { releases } = parseChangelog(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'));
 const longDate = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
-const changelogBody = `<h1>Changelog</h1>
-<p>Every version of External Apps Lockdown and what changed in it, newest first.
+const changelogBody = `<p>Every version of External Apps Lockdown and what changed in it, newest first.
 The <a href="index.html#download">download buttons</a> always give you the newest version.</p>
 ${releases.map((rel, i) => `<h2 id="v${rel.version.replace(/\./g, '-')}">Version ${rel.version}${i === 0 ? ' <small>(latest)</small>' : ''}</h2>
 <p><small>Released ${longDate(rel.date)} &middot; <a href="${REPO}/releases/tag/v${rel.version}" rel="noopener">Downloads for this version</a></small></p>
 ${render(rel.body).html}`).join('\n')}`;
-fs.writeFileSync(path.join(out, 'changelog.html'), layout({ title: 'Changelog - External Apps Lockdown', body: changelogBody, current: 'changelog.html', description: 'What changed in each version of External Apps Lockdown.' }));
+fs.writeFileSync(path.join(out, 'changelog.html'), layout({ title: 'Changelog · External Apps Lockdown', band: slimBand('Changelog', 'Every version and what changed in it.'), body: changelogBody, current: 'changelog.html', description: 'What changed in each version of External Apps Lockdown.' }));
 const latest = releases[0];
 
 const index = `
-<section class="hero">
-<h1>Stop "external app" image raids on your Discord server</h1>
-<p class="lead">Discord's <b>Use External Apps</b> permission lets anyone post replies from apps on their own
+<p class="lede" style="margin-top:32px">Discord's <b>Use External Apps</b> permission lets anyone post replies from apps on their own
 account into your channels. Raiders have used it for years to flood servers with shocking images.
 This free program switches it off everywhere, except for you and your moderators.</p>
-</section>
 
 <div class="download" id="download">
 <h2 id="dl-title">Download</h2>
@@ -203,7 +230,11 @@ hundreds of channels. <a href="what-it-does.html">Read exactly what it changes</
   }
 })();
 </script>`;
-fs.writeFileSync(path.join(out, 'index.html'), layout({ title: 'External Apps Lockdown - stop Discord image raids', body: index, current: 'index.html', description: 'Free program that turns off Discord\'s "Use External Apps" permission everywhere except the owner and moderators, to stop image raids.' }));
+const heroBand = `<div class="band"><div class="wrap">${TRACES}
+<div class="hero"><img class="mark" src="icon.svg" alt="External Apps Lockdown icon" width="168" height="168">
+<div><h1>External Apps<br>Lockdown</h1><p>Stop "external app" image raids on your Discord server. Free, step by step, no experience needed.</p></div>
+</div></div></div>`;
+fs.writeFileSync(path.join(out, 'index.html'), layout({ title: 'External Apps Lockdown · Stop Discord image raids', band: heroBand, body: index, current: 'index.html', description: 'Free program that turns off Discord\'s "Use External Apps" permission everywhere except the owner and moderators, to stop image raids.' }));
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
 console.log(`Built site in ${out}: ${fs.readdirSync(out).join(', ')}`);
 
